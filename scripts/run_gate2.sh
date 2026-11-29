@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Run the Gate 2 evidence tests against the deployed stack and save transcripts to docs/evidence/.
+# Usage: scripts/run_gate2.sh            (3 repeats per scenario)
+#        GATE2_REPEATS=1 scripts/run_gate2.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+PROFILE="${AWS_PROFILE_NAME:-infinitra-build}"
+EXPECTED_ACCOUNT="705229834629"
+
+eval "$(aws configure export-credentials --profile "$PROFILE" --format env)"
+export AWS_REGION=us-east-1
+account="$(aws sts get-caller-identity --query Account --output text)"
+if [[ "$account" != "$EXPECTED_ACCOUNT" ]]; then
+  echo "STOP: credentials point to $account, expected $EXPECTED_ACCOUNT" >&2
+  exit 1
+fi
+
+CHIEF_URL="$(aws cloudformation describe-stacks --stack-name SivaCosChiefOfStaff \
+  --query "Stacks[0].Outputs[?OutputKey=='AppUrl'].OutputValue" --output text)"
+export CHIEF_URL
+echo "Testing $CHIEF_URL (account $account)"
+
+.venv/bin/pytest tests/integration/test_gate2_conflict.py tests/integration/test_gate2_followup_cap.py \
+  -v -s -rs "$@"

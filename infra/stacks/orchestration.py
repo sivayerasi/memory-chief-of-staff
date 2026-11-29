@@ -17,8 +17,9 @@ MODEL_REGIONS = ("us-east-1", "us-east-2", "us-west-2")
 SENDER_EMAIL = "sivayerasi2@gmail.com"
 MAX_TURNS = 5
 
-# Errors worth retrying inside a step (raised by the steps Lambda).
-RETRYABLE = ["BedrockThrottled", "MemoryBusy"]
+# Errors worth one more try inside a step. Claude throttling is retried inside the Lambda with a
+# deadline (clients/bedrock.py), so it is not retried again here (that could overrun the 30 s API limit).
+RETRYABLE = ["MemoryBusy"]
 
 
 class Orchestration(Construct):
@@ -114,7 +115,7 @@ class Orchestration(Construct):
             retry_on_service_exceptions=True,
             task_timeout=sfn.Timeout.duration(Duration.seconds(timeout_s)),
         )
-        step.add_retry(errors=RETRYABLE, interval=Duration.seconds(1), max_attempts=2, backoff_rate=2.0)
+        step.add_retry(errors=RETRYABLE, interval=Duration.seconds(1), max_attempts=1, backoff_rate=2.0)
         return step
 
     # ---------- chat: Express, synchronous ----------

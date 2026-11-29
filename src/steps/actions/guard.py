@@ -6,7 +6,6 @@ replace the answer with an honest "no record yet".
 """
 import json
 
-from errors import BedrockThrottled
 from faults import maybe_fail
 from util import load_prompt
 
@@ -53,9 +52,7 @@ def run(state: dict, deps) -> dict:
             if not verdict.get("grounded", True) and claims:
                 state["answer"] = _safe_answer(missed)
                 result["replaced"] = True
-        except BedrockThrottled:
-            raise
-        except Exception as exc:  # noqa: BLE001 - if the check fails, be conservative
+        except Exception as exc:  # noqa: BLE001 - incl. throttling: if the check can't run, be conservative
             result = {"checked": False, "replaced": False, "error": type(exc).__name__}
             if "no record" not in answer.lower():
                 state["answer"] = _safe_answer(missed)

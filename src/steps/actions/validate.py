@@ -1,10 +1,12 @@
 """Validate input at the trust boundary (CR-7) and initialise the chat state."""
 import re
+import time
 import uuid
 
 from errors import InvalidInput
 from util import now_iso
 
+REQUEST_BUDGET_MS = 25_000
 USER_ID_RE = re.compile(r"^[A-Za-z0-9_.@-]{1,64}$")
 KNOWN_FAULTS = {"route", "fetch_memory", "memory_lambda", "agent_turn", "guard", "audit"}
 KNOWN_TOOL_FAULTS = {"tool:recall_facts", "tool:save_fact", "tool:recall_episodes", "tool:store_episode",
@@ -35,6 +37,8 @@ def run(state: dict, deps) -> dict:
         "user_id": user_id,
         "message": message,
         "received_at": now_iso(),
+        # The API waits 30 s; stop starting Claude retries after ~25 s so we can still reply.
+        "deadline_ms": int(time.time() * 1000) + REQUEST_BUDGET_MS,
         "turns": 0,
         "done": False,
         "escalated": False,

@@ -30,11 +30,9 @@ def run(state: dict, deps) -> dict:
             schema=ROUTE_SCHEMA,
         )
         fallback = False
-    except BedrockThrottled:
-        raise  # let the state machine retry
-    except Exception:  # noqa: BLE001 - any router failure degrades to "consult all memory"
-        # Safe default: consult every memory rather than guess.
-        result = {"memory": list(MEMORY_TYPES), "reason": "router unavailable; consulting all memory"}
+    except Exception as exc:  # noqa: BLE001 - incl. throttling: consulting all memory is the safe default
+        reason = "Claude busy" if isinstance(exc, BedrockThrottled) else "router unavailable"
+        result = {"memory": list(MEMORY_TYPES), "reason": f"{reason}; consulting all memory"}
         fallback = True
 
     memory = []

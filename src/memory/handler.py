@@ -138,7 +138,10 @@ def _recall(event, collection):
                 successors.append(nxt)
 
     matches.sort(key=lambda m: m["metadata"].get("saved_at", ""), reverse=True)
-    return {"ok": True, "result": {"matches": matches}}
+    result = {"matches": matches}
+    if event.get("include_labels"):
+        result["labels"] = _labels(event, collection)["result"]["labels"]
+    return {"ok": True, "result": result}
 
 
 def _labels(event, collection):
