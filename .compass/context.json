@@ -361,5 +361,143 @@
     "lambda_runtime": "python3.12",
     "iac": "CDK Python",
     "adr": "ADR-016"
+  },
+  "adr_file_mapping": {
+    "infra/stacks/memory.py": {
+      "adrs": [
+        "001"
+      ],
+      "nfrs": [
+        "NFR-3",
+        "NFR-4"
+      ],
+      "crs": [
+        "CR-1",
+        "CR-6"
+      ]
+    },
+    "infra/stacks/orchestration.py": {
+      "adrs": [
+        "004",
+        "005"
+      ],
+      "nfrs": [
+        "NFR-2",
+        "NFR-5"
+      ],
+      "crs": [
+        "CR-2",
+        "CR-3"
+      ]
+    },
+    "infra/stacks/data.py": {
+      "adrs": [
+        "006",
+        "007",
+        "008"
+      ],
+      "nfrs": [
+        "NFR-12"
+      ],
+      "crs": [
+        "CR-1",
+        "CR-6"
+      ]
+    },
+    "infra/stacks/api.py": {
+      "adrs": [
+        "005",
+        "015"
+      ],
+      "nfrs": [
+        "NFR-2",
+        "NFR-13"
+      ],
+      "crs": [
+        "CR-7"
+      ]
+    },
+    "infra/stacks/web.py": {
+      "adrs": [
+        "011"
+      ],
+      "nfrs": [],
+      "crs": [
+        "CR-1",
+        "CR-4",
+        "CR-6"
+      ]
+    },
+    "src/steps/actions/": {
+      "adrs": [
+        "002",
+        "003",
+        "004",
+        "009"
+      ],
+      "nfrs": [
+        "NFR-5",
+        "NFR-7",
+        "NFR-8",
+        "NFR-9",
+        "NFR-10"
+      ],
+      "crs": [
+        "CR-7"
+      ]
+    },
+    "src/steps/clients/": {
+      "adrs": [
+        "001",
+        "002"
+      ],
+      "nfrs": [
+        "NFR-1"
+      ],
+      "crs": [
+        "CR-2"
+      ]
+    },
+    "src/steps/faults.py": {
+      "adrs": [
+        "014"
+      ],
+      "nfrs": [],
+      "crs": []
+    },
+    "src/memory/": {
+      "adrs": [
+        "001",
+        "003",
+        "010"
+      ],
+      "nfrs": [
+        "NFR-3",
+        "NFR-7"
+      ],
+      "crs": [
+        "CR-1"
+      ]
+    },
+    "web/": {
+      "adrs": [
+        "011"
+      ],
+      "nfrs": [],
+      "crs": [
+        "CR-4"
+      ]
+    },
+    "tests/": {
+      "adrs": [
+        "012"
+      ],
+      "nfrs": [
+        "NFR-6",
+        "NFR-8",
+        "NFR-9"
+      ],
+      "crs": []
+    }
   }
 }
