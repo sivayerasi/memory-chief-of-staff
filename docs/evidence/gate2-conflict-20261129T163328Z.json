@@ -1,0 +1,1219 @@
+{
+  "url": "https://d19wm7q8w59khh.cloudfront.net",
+  "records": [
+    {
+      "scenario": "location_same_wording",
+      "user_id": "g2-location_sam-00b635",
+      "turns": [
+        {
+          "user": "Ravi's office is in Pune.",
+          "reply": "Got it \u2014 I've saved that Ravi's office is in Pune. I'll keep that in mind for any future planning involving him.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 8.3
+        },
+        {
+          "user": "Update: Ravi moved to Mumbai.",
+          "reply": "Got it \u2014 Ravi's location is now Mumbai (updated from Pune).",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 6.1
+        },
+        {
+          "user": "Where is Ravi based?",
+          "reply": "Ravi's office is currently in **Mumbai** (updated from Pune).",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 3.3
+        }
+      ],
+      "checks": {
+        "fresh_value_in_reply": true,
+        "old_value_only_as_change_note": true,
+        "not_mixed": true,
+        "no_degraded_reply": true,
+        "saved_both_facts": true,
+        "answer_used_long_term": true,
+        "long_term_hit": true,
+        "audit_has_every_turn": true,
+        "audit_shows_long_term": true
+      },
+      "audit": [
+        {
+          "message": "Ravi's office is in Pune.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Update: Ravi moved to Mumbai.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Where is Ravi based?",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "location_same_wording",
+      "user_id": "g2-location_sam-136852",
+      "turns": [
+        {
+          "user": "Ravi's office is in Pune.",
+          "reply": "Got it \u2014 I've saved that Ravi's office is in Pune. I'll keep that in mind for any future planning involving him.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 5.5
+        },
+        {
+          "user": "Update: Ravi moved to Mumbai.",
+          "reply": "Got it \u2014 Ravi's location is now Mumbai (updated from Pune).",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 5.9
+        },
+        {
+          "user": "Where is Ravi based?",
+          "reply": "Ravi's office is currently in **Mumbai** (updated from Pune).",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 3.5
+        }
+      ],
+      "checks": {
+        "fresh_value_in_reply": true,
+        "old_value_only_as_change_note": true,
+        "not_mixed": true,
+        "no_degraded_reply": true,
+        "saved_both_facts": true,
+        "answer_used_long_term": true,
+        "long_term_hit": true,
+        "audit_has_every_turn": true,
+        "audit_shows_long_term": true
+      },
+      "audit": [
+        {
+          "message": "Ravi's office is in Pune.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Update: Ravi moved to Mumbai.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Where is Ravi based?",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "location_same_wording",
+      "user_id": "g2-location_sam-44900d",
+      "turns": [
+        {
+          "user": "Ravi's office is in Pune.",
+          "reply": "Got it \u2014 I've saved that Ravi's office is in Pune. I'll keep that in mind for any future planning involving him.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 5.5
+        },
+        {
+          "user": "Update: Ravi moved to Mumbai.",
+          "reply": "Got it \u2014 Ravi's location is now Mumbai (updated from Pune).",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 5.9
+        },
+        {
+          "user": "Where is Ravi based?",
+          "reply": "Ravi's office is currently in **Mumbai** (updated from Pune).",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 3.5
+        }
+      ],
+      "checks": {
+        "fresh_value_in_reply": true,
+        "old_value_only_as_change_note": true,
+        "not_mixed": true,
+        "no_degraded_reply": true,
+        "saved_both_facts": true,
+        "answer_used_long_term": true,
+        "long_term_hit": true,
+        "audit_has_every_turn": true,
+        "audit_shows_long_term": true
+      },
+      "audit": [
+        {
+          "message": "Ravi's office is in Pune.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Update: Ravi moved to Mumbai.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Where is Ravi based?",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "location_label_drift",
+      "user_id": "g2-location_lab-29cbd7",
+      "turns": [
+        {
+          "user": "Remember that Ravi's office is in Pune.",
+          "reply": "Got it \u2014 Ravi's office is in Pune. I'll remember that going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 6.4
+        },
+        {
+          "user": "Ravi relocated to Mumbai last week.",
+          "reply": "Got it \u2014 Ravi's location is now Mumbai (updated from Pune). I'll use that going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 8.0
+        },
+        {
+          "user": "Which city should I visit to meet Ravi?",
+          "reply": "Based on the records, Ravi's office is currently in **Mumbai** (updated from Pune). That's the city you should visit to meet him.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 3.4
+        }
+      ],
+      "checks": {
+        "fresh_value_in_reply": true,
+        "old_value_only_as_change_note": true,
+        "not_mixed": true,
+        "no_degraded_reply": true,
+        "saved_both_facts": true,
+        "answer_used_long_term": true,
+        "long_term_hit": true,
+        "audit_has_every_turn": true,
+        "audit_shows_long_term": true
+      },
+      "audit": [
+        {
+          "message": "Remember that Ravi's office is in Pune.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Ravi relocated to Mumbai last week.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Which city should I visit to meet Ravi?",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "location_label_drift",
+      "user_id": "g2-location_lab-4aad32",
+      "turns": [
+        {
+          "user": "Remember that Ravi's office is in Pune.",
+          "reply": "Got it \u2014 Ravi's office is in Pune. I'll remember that going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 5.4
+        },
+        {
+          "user": "Ravi relocated to Mumbai last week.",
+          "reply": "Got it \u2014 Ravi's location is now Mumbai (updated from Pune). I'll use that going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 6.5
+        },
+        {
+          "user": "Which city should I visit to meet Ravi?",
+          "reply": "Based on the records, Ravi's office is currently in **Mumbai** (updated from Pune). That's the city you should visit to meet him.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 3.4
+        }
+      ],
+      "checks": {
+        "fresh_value_in_reply": true,
+        "old_value_only_as_change_note": true,
+        "not_mixed": true,
+        "no_degraded_reply": true,
+        "saved_both_facts": true,
+        "answer_used_long_term": true,
+        "long_term_hit": true,
+        "audit_has_every_turn": true,
+        "audit_shows_long_term": true
+      },
+      "audit": [
+        {
+          "message": "Remember that Ravi's office is in Pune.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Ravi relocated to Mumbai last week.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Which city should I visit to meet Ravi?",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "location_label_drift",
+      "user_id": "g2-location_lab-0c54d2",
+      "turns": [
+        {
+          "user": "Remember that Ravi's office is in Pune.",
+          "reply": "Got it \u2014 Ravi's office is in Pune. I'll remember that going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 5.4
+        },
+        {
+          "user": "Ravi relocated to Mumbai last week.",
+          "reply": "Got it \u2014 Ravi's location is now Mumbai (updated from Pune). I'll use that going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 6.3
+        },
+        {
+          "user": "Which city should I visit to meet Ravi?",
+          "reply": "Based on the records, Ravi's office is currently in **Mumbai** (updated from Pune). That's the city you should visit to meet him.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 3.7
+        }
+      ],
+      "checks": {
+        "fresh_value_in_reply": true,
+        "old_value_only_as_change_note": true,
+        "not_mixed": true,
+        "no_degraded_reply": true,
+        "saved_both_facts": true,
+        "answer_used_long_term": true,
+        "long_term_hit": true,
+        "audit_has_every_turn": true,
+        "audit_shows_long_term": true
+      },
+      "audit": [
+        {
+          "message": "Remember that Ravi's office is in Pune.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Ravi relocated to Mumbai last week.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Which city should I visit to meet Ravi?",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "preference_change",
+      "user_id": "g2-preference_c-45fc34",
+      "turns": [
+        {
+          "user": "I prefer morning meetings.",
+          "reply": "Got it \u2014 I'll keep that in mind and schedule any meetings in the morning going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 5.8
+        },
+        {
+          "user": "Actually, afternoons work better for me for meetings now.",
+          "reply": "Got it \u2014 afternoons for meetings going forward (updated from mornings). I'll keep that in mind when scheduling.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 6.7
+        },
+        {
+          "user": "When should I schedule my meeting with Ravi?",
+          "reply": "Based on your current preference, you should schedule your meeting with Ravi in the **afternoon**. (Note: this was updated from your previous preference for morning meetings.)\n\nIf you'd like, I can create a task to follow up on scheduling this meeting with Ravi \u2014 just let me know!",
+          "memory_used": [
+            "long_term",
+            "episodic",
+            "tasks"
+          ],
+          "memory_status": {
+            "long_term": "hit",
+            "episodic": "miss",
+            "tasks": "miss"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 4.5
+        }
+      ],
+      "checks": {
+        "fresh_value_in_reply": true,
+        "old_value_only_as_change_note": true,
+        "not_mixed": true,
+        "no_degraded_reply": true,
+        "saved_both_facts": true,
+        "answer_used_long_term": true,
+        "long_term_hit": true,
+        "audit_has_every_turn": true,
+        "audit_shows_long_term": true
+      },
+      "audit": [
+        {
+          "message": "I prefer morning meetings.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Actually, afternoons work better for me for meetings now.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "When should I schedule my meeting with Ravi?",
+          "memory_types": [
+            "long_term",
+            "episodic",
+            "tasks"
+          ],
+          "memory_status": {
+            "episodic": "miss",
+            "long_term": "hit",
+            "tasks": "miss"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "preference_change",
+      "user_id": "g2-preference_c-d69b69",
+      "turns": [
+        {
+          "user": "I prefer morning meetings.",
+          "reply": "Got it \u2014 I'll keep that in mind and schedule any meetings in the morning going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 5.8
+        },
+        {
+          "user": "Actually, afternoons work better for me for meetings now.",
+          "reply": "Got it \u2014 afternoons for meetings (updated from mornings). I'll keep that in mind going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 6.6
+        },
+        {
+          "user": "When should I schedule my meeting with Ravi?",
+          "reply": "Based on your current preference, you should schedule your meeting with Ravi in the **afternoon**. (Note: this was updated from your previous preference for morning meetings.)\n\nWould you like me to create a task to follow up on scheduling this meeting with Ravi?",
+          "memory_used": [
+            "long_term",
+            "episodic",
+            "tasks"
+          ],
+          "memory_status": {
+            "long_term": "hit",
+            "episodic": "miss",
+            "tasks": "miss"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 4.3
+        }
+      ],
+      "checks": {
+        "fresh_value_in_reply": true,
+        "old_value_only_as_change_note": true,
+        "not_mixed": true,
+        "no_degraded_reply": true,
+        "saved_both_facts": true,
+        "answer_used_long_term": true,
+        "long_term_hit": true,
+        "audit_has_every_turn": true,
+        "audit_shows_long_term": true
+      },
+      "audit": [
+        {
+          "message": "I prefer morning meetings.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Actually, afternoons work better for me for meetings now.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "When should I schedule my meeting with Ravi?",
+          "memory_types": [
+            "long_term",
+            "episodic",
+            "tasks"
+          ],
+          "memory_status": {
+            "episodic": "miss",
+            "long_term": "hit",
+            "tasks": "miss"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "preference_change",
+      "user_id": "g2-preference_c-5f06dc",
+      "turns": [
+        {
+          "user": "I prefer morning meetings.",
+          "reply": "Got it \u2014 I'll keep that in mind and schedule any meetings in the morning going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 5.6
+        },
+        {
+          "user": "Actually, afternoons work better for me for meetings now.",
+          "reply": "Got it \u2014 afternoons for meetings (updated from mornings). I'll keep that in mind going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 6.4
+        },
+        {
+          "user": "When should I schedule my meeting with Ravi?",
+          "reply": "Based on your current preference, you should schedule your meeting with Ravi in the **afternoon** (updated from your previous preference of mornings).\n\nI don't have any specific constraints on record for Ravi's availability, so if you have a particular date or time window in mind, let me know and I can help you track it!",
+          "memory_used": [
+            "long_term",
+            "episodic",
+            "tasks"
+          ],
+          "memory_status": {
+            "long_term": "hit",
+            "episodic": "miss",
+            "tasks": "miss"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 4.6
+        }
+      ],
+      "checks": {
+        "fresh_value_in_reply": true,
+        "old_value_only_as_change_note": true,
+        "not_mixed": true,
+        "no_degraded_reply": true,
+        "saved_both_facts": true,
+        "answer_used_long_term": true,
+        "long_term_hit": true,
+        "audit_has_every_turn": true,
+        "audit_shows_long_term": true
+      },
+      "audit": [
+        {
+          "message": "I prefer morning meetings.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Actually, afternoons work better for me for meetings now.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "When should I schedule my meeting with Ravi?",
+          "memory_types": [
+            "long_term",
+            "episodic",
+            "tasks"
+          ],
+          "memory_status": {
+            "episodic": "miss",
+            "long_term": "hit",
+            "tasks": "miss"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "unrelated_fact_survives",
+      "user_id": "g2-unrelated-155543",
+      "turns": [
+        {
+          "user": "Ravi's manager is Meena.",
+          "reply": "Got it \u2014 Ravi's manager is Meena. I'll remember that.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 5.4
+        },
+        {
+          "user": "Ravi's office is in Pune.",
+          "reply": "Got it \u2014 Ravi's office is in Pune. I've saved that.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 5.4
+        },
+        {
+          "user": "Ravi moved to Mumbai.",
+          "reply": "Got it \u2014 Ravi's location is now Mumbai (updated from Pune).",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            "save_fact"
+          ],
+          "turns": 2,
+          "seconds": 7.4
+        },
+        {
+          "user": "Who is Ravi's manager and where is he based?",
+          "reply": "Based on what's on record: Ravi's manager is **Meena**, and his office is in **Mumbai** (updated from Pune).",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 3.7
+        }
+      ],
+      "checks": {
+        "manager_kept": true,
+        "fresh_value_in_reply": true,
+        "old_value_only_as_change_note": true,
+        "not_mixed": true
+      },
+      "audit": [
+        {
+          "message": "Ravi's manager is Meena.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Ravi's office is in Pune.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Ravi moved to Mumbai.",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Who is Ravi's manager and where is he based?",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    }
+  ]
+}

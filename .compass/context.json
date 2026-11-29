@@ -49,7 +49,8 @@
       "No NAT Gateway",
       "API Gateway 30s reply limit",
       "ChromaDB on EFS unsafe with concurrent writers",
-      "Extra infra cost target <= ~$20/month"
+      "Extra infra cost target <= ~$20/month",
+      "Bedrock Sonnet 4.6 quota: 10 requests/min account-wide (shared, adjustable L-00FF3314); load test >=5 users needs increase"
     ],
     "budget": "<= $25/month incl Bedrock",
     "timeline": "2-3 days baseline, ~4-5 days with stretch; deadline unknown",
@@ -133,7 +134,8 @@
     ]
   },
   "open_questions": [
-    "Submission deadline"
+    "Submission deadline",
+    "Ask admin to raise Bedrock Sonnet 4.6 RPM quota (L-00FF3314) before stretch load test"
   ],
   "project_type": [
     "agent",
