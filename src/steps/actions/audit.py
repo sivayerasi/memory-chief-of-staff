@@ -1,5 +1,6 @@
-"""Audit log: which memory type(s) were consulted for each query (Day-4 audit pattern)."""
+"""Audit log (memory type per query, tools, guard) + persist the turn to short-term memory."""
 from faults import maybe_fail
+from tools import sessions
 from util import now_iso
 
 
@@ -12,15 +13,24 @@ def run(state: dict, deps) -> dict:
         "sk": f"{state['received_at']}#{state['request_id']}",
         "kind": "chat",
         "request_id": state["request_id"],
+        "message": state["message"][:500],
         "memory_types": route.get("memory", []),
         "route_reason": route.get("reason", ""),
         "route_fallback": bool(route.get("fallback", False)),
         "memory_status": {k: v.get("status", "") for k, v in memory.items()},
+        "memory_hits": {k: len(v.get("items") or []) for k, v in memory.items()},
         "tools_called": state.get("tools_called", []),
         "turns": int(state.get("turns", 0)),
         "escalated": bool(state.get("escalated", False)),
+        "blocked_tasks": state.get("blocked_tasks", []),
+        "guard": state.get("guard", {}),
         "created_at": now_iso(),
     }
     deps.ddb.Table(deps.settings.audit_table).put_item(Item=item)
+
+    sessions.append(state["user_id"], "user", state["message"], deps)
+    sessions.append(state["user_id"], "assistant", state.get("answer", ""), deps)
+
     state["audited"] = True
+    state.pop("messages", None)  # not needed after this point; keeps the payload small
     return state

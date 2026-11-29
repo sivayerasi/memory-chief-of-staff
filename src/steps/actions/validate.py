@@ -6,7 +6,9 @@ from errors import InvalidInput
 from util import now_iso
 
 USER_ID_RE = re.compile(r"^[A-Za-z0-9_.@-]{1,64}$")
-KNOWN_FAULTS = {"route", "fetch_memory", "agent_turn", "guard", "audit"}
+KNOWN_FAULTS = {"route", "fetch_memory", "memory_lambda", "agent_turn", "guard", "audit"}
+KNOWN_TOOL_FAULTS = {"tool:recall_facts", "tool:save_fact", "tool:recall_episodes", "tool:store_episode",
+                     "tool:list_open_tasks", "tool:create_task", "tool:complete_task"}
 
 
 def validate_user_id(value) -> str:
@@ -26,7 +28,7 @@ def run(state: dict, deps) -> dict:
 
     faults = []
     if deps.settings.test_mode:
-        faults = [f for f in state.get("faults") or [] if f in KNOWN_FAULTS]
+        faults = [f for f in state.get("faults") or [] if f in KNOWN_FAULTS | KNOWN_TOOL_FAULTS]
 
     return {
         "request_id": str(uuid.uuid4()),
