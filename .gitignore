@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+cdk.out/
+.env
+.DS_Store
+spike/**/.venv/
+spike/**/cdk.out/
+test-output/

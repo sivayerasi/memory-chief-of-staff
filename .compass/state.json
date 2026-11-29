@@ -1,0 +1,173 @@
+{
+  "current_phase": "build",
+  "phases": {
+    "explore": {
+      "sprints": [
+        {
+          "hypothesis": "We believe ChromaDB can run in AWS and keep long-term facts between separate Lambda calls.",
+          "success_signal": "Save a fact in one call; after the Lambda worker has shut down, recall it in a separate call, correct fact returned in under 2 seconds.",
+          "kill_criteria": "Fact is lost after restart and neither EFS nor S3 fixes it; OR recall is consistently over 2 seconds; OR it needs an always-on server costing over ~$20/month.",
+          "riskiest_assumption": "ChromaDB files can be kept safely on EFS or S3, so facts survive after the Lambda worker shuts down.",
+          "start_time": "2026-11-29T07:56:03Z",
+          "duration_hours": 3,
+          "status": "complete",
+          "extension_reason": "First hour spent on concepts; extended +2h for AWS test deploy of EFS + split Lambdas",
+          "refined_hypothesis": "EFS-backed ChromaDB in a VPC memory Lambda (container image), called by a non-VPC main Lambda, keeps facts across cold starts at ~$0 extra.",
+          "verdict": "partial",
+          "ended_at": "2026-11-29T09:59:17Z",
+          "success_signal_met": "partial",
+          "kill_criteria_hit": null,
+          "riskiest_assumption_correct": true,
+          "record": "docs/explorations/001-chromadb-on-efs-lambda.md",
+          "learnings": [
+            "Facts persist on EFS across Lambda cold starts",
+            "Cold recall 3.7s, warm 0.7s",
+            "No NAT needed with split Lambdas"
+          ],
+          "carry_forward": {
+            "constraints": [
+              "Memory Lambda in isolated VPC has no internet; bake model into image",
+              "Cold recall ~3.7s; keep-warm ping or accept"
+            ],
+            "validated_patterns": [
+              "Split Lambdas: VPC memory Lambda (container) + non-VPC main Lambda",
+              "ChromaDB PersistentClient on EFS /mnt/chroma",
+              "saved_at timestamp metadata, newest-first recall"
+            ],
+            "risks": [
+              "SQLite on EFS under concurrent writes untested",
+              "Shared org account: keep siva-cos prefix"
+            ]
+          }
+        },
+        {
+          "hypothesis": "We believe ChromaDB on EFS handles 5 users saving and recalling at the same time without errors or lost facts.",
+          "success_signal": "5 users x 3 facts saved concurrently (15); all 15 stored; each user recalls all own facts and none of others'; zero errors. Repeat at 10 users.",
+          "kill_criteria": "Missing facts, lock errors, or cross-user leakage -> retest with reserved concurrency = 1.",
+          "riskiest_assumption": "Multiple Lambda workers can write to the same ChromaDB (SQLite) on EFS at once and see each other's writes.",
+          "start_time": "2026-11-29T10:35:45Z",
+          "duration_hours": 1.5,
+          "status": "complete",
+          "verdict": "pivot",
+          "ended_at": "2026-11-29T10:59:03Z",
+          "success_signal_met": "partial",
+          "kill_criteria_hit": "lock errors + 0 facts saved with unlimited concurrency",
+          "riskiest_assumption_correct": false,
+          "record": "docs/explorations/002-chromadb-efs-concurrent-users.md",
+          "learnings": [
+            "Concurrent DB creation on EFS deadlocks",
+            "Reserved concurrency 1 + caller retries: 30/30 saved, 0 leaked at 10 users",
+            "Broken Chroma client must be reset after errors"
+          ],
+          "carry_forward": {
+            "constraints": [
+              "Memory Lambda reserved concurrency = 1",
+              "Caller retries TooManyRequests with backoff",
+              "API Gateway 30s limit: keep memory calls per message low"
+            ],
+            "validated_patterns": [
+              "Single-writer ChromaDB on EFS"
+            ],
+            "risks": [
+              "Burst >20 memory calls may exceed 30s API limit"
+            ]
+          }
+        }
+      ],
+      "status": "graduated",
+      "graduated_at": "2026-11-29T12:15:46Z",
+      "summary": "docs/explorations/explore.md"
+    },
+    "define": {
+      "status": "complete",
+      "started_at": "2026-11-29T12:15:46Z",
+      "sections": {
+        "vision": "complete",
+        "compliance": "complete",
+        "stakeholders": "complete",
+        "nfrs": "complete",
+        "risks": "complete",
+        "backlog": "complete"
+      },
+      "completed_at": "2026-11-29T13:06:33Z",
+      "handoff": "docs/decisions/handoff.md"
+    },
+    "decide": {
+      "status": "complete",
+      "started_at": "2026-11-29T13:06:33Z",
+      "decisions_pending": [],
+      "decisions_done": [
+        {
+          "id": "D1",
+          "adr": "docs/decisions/adr/ADR-001-chromadb-hosting.md"
+        },
+        {
+          "id": "D2",
+          "adr": "docs/decisions/adr/ADR-002-memory-routing.md"
+        },
+        {
+          "id": "D3",
+          "adr": "docs/decisions/adr/ADR-003-fresher-fact-reconciliation.md"
+        },
+        {
+          "id": "D4",
+          "adr": "docs/decisions/adr/ADR-004-followup-cap.md"
+        },
+        {
+          "id": "D5",
+          "adr": "docs/decisions/adr/ADR-005-orchestration-step-functions.md"
+        },
+        {
+          "id": "D6",
+          "adr": "docs/decisions/adr/ADR-006-016-supporting-decisions.md"
+        },
+        {
+          "id": "D7",
+          "adr": "docs/decisions/adr/ADR-006-016-supporting-decisions.md"
+        },
+        {
+          "id": "D8",
+          "adr": "docs/decisions/adr/ADR-006-016-supporting-decisions.md"
+        },
+        {
+          "id": "D9",
+          "adr": "docs/decisions/adr/ADR-006-016-supporting-decisions.md"
+        },
+        {
+          "id": "D10",
+          "adr": "docs/decisions/adr/ADR-006-016-supporting-decisions.md"
+        },
+        {
+          "id": "D12",
+          "adr": "docs/decisions/adr/ADR-006-016-supporting-decisions.md"
+        },
+        {
+          "id": "D13",
+          "adr": "docs/decisions/adr/ADR-006-016-supporting-decisions.md"
+        },
+        {
+          "id": "D14",
+          "adr": "docs/decisions/adr/ADR-006-016-supporting-decisions.md"
+        },
+        {
+          "id": "D15",
+          "adr": "docs/decisions/adr/ADR-006-016-supporting-decisions.md"
+        },
+        {
+          "id": "D16",
+          "adr": "docs/decisions/adr/ADR-006-016-supporting-decisions.md"
+        },
+        {
+          "id": "D11",
+          "adr": "docs/decisions/adr/ADR-011-ui-hosting.md"
+        }
+      ],
+      "completed_at": "2026-11-29T13:35:22Z",
+      "build_readiness": "docs/decisions/build-readiness.md"
+    },
+    "build": {
+      "status": "pending",
+      "started_at": null
+    }
+  }
+}

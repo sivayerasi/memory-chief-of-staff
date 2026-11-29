@@ -1,0 +1,2 @@
+# Pinned to the version tested in Explore (001, 002).
+chromadb==1.5.9

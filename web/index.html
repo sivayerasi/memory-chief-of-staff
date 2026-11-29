@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chief of Staff</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    .notice { background: #fff4d6; border: 1px solid #e5c76b; padding: .6rem .8rem; border-radius: 6px; }
+    .layout { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-top: 1rem; }
+    label { display: block; font-weight: 600; margin-top: .8rem; }
+    input, textarea { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; }
+    textarea { min-height: 5rem; }
+    button { margin-top: .8rem; padding: .5rem 1rem; font: inherit; cursor: pointer; }
+    #log .turn { border-bottom: 1px solid #eee; padding: .6rem 0; white-space: pre-wrap; }
+    .meta { color: #666; font-size: .85rem; }
+    .error { color: #b00020; }
+    aside { background: #f6f7f9; padding: 1rem; border-radius: 6px; }
+    aside li { margin-bottom: .4rem; }
+  </style>
+</head>
+<body>
+  <h1>Chief of Staff</h1>
+  <p class="notice">Demo only. Don't enter real personal or sensitive information.</p>
+
+  <div class="layout">
+    <main>
+      <form id="chat">
+        <label for="user">User id</label>
+        <input id="user" required maxlength="64" pattern="[A-Za-z0-9_.@\-]{1,64}" placeholder="siva">
+        <label for="msg">Message or task</label>
+        <textarea id="msg" required maxlength="2000" placeholder="Plan my Delhi trip and remind me to book the hotel"></textarea>
+        <button type="submit" id="send">Send</button>
+      </form>
+      <div id="log"></div>
+    </main>
+    <aside>
+      <h2>Open tasks</h2>
+      <ul id="tasks"><li class="meta">Enter a user id to see tasks.</li></ul>
+    </aside>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function addTurn(who, text, meta, isError) {
+      const div = document.createElement("div");
+      div.className = "turn" + (isError ? " error" : "");
+      const strong = document.createElement("strong");
+      strong.textContent = who + ": ";
+      div.appendChild(strong);
+      div.appendChild(document.createTextNode(text));
+      if (meta) {
+        const m = document.createElement("div");
+        m.className = "meta";
+        m.textContent = meta;
+        div.appendChild(m);
+      }
+      $("log").prepend(div);
+    }
+
+    async function loadTasks() {
+      const user = $("user").value.trim();
+      const list = $("tasks");
+      if (!user) return;
+      try {
+        const resp = await fetch("/api/tasks?user_id=" + encodeURIComponent(user));
+        const data = await resp.json();
+        list.replaceChildren();
+        if (!resp.ok) throw new Error(data.error || resp.statusText);
+        if (!data.tasks.length) {
+          const li = document.createElement("li");
+          li.className = "meta";
+          li.textContent = "No open tasks.";
+          list.appendChild(li);
+        }
+        for (const t of data.tasks) {
+          const li = document.createElement("li");
+          li.textContent = `${t.title || t.task_id} [${t.status}]` + (t.due_at ? ` due ${t.due_at}` : "");
+          list.appendChild(li);
+        }
+      } catch (err) {
+        list.replaceChildren();
+        const li = document.createElement("li");
+        li.className = "error";
+        li.textContent = "Couldn't load tasks: " + err.message;
+        list.appendChild(li);
+      }
+    }
+
+    $("chat").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const user = $("user").value.trim();
+      const message = $("msg").value.trim();
+      if (!user || !message) return;
+      addTurn("You", message);
+      $("send").disabled = true;
+      try {
+        const resp = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ user_id: user, message }),
+        });
+        const data = await resp.json();
+        // Step Functions sync execution: {status, output: "<json string>"}
+        if (data.status !== "SUCCEEDED") throw new Error(data.error || data.cause || data.status || "request failed");
+        const out = JSON.parse(data.output);
+        const meta = out.memory_used ? `memory: ${out.memory_used.join(", ")} · turns: ${out.turns}`
+          + (out.escalated ? " · escalated" : "") : "";
+        addTurn("Assistant", out.reply, meta, out.degraded || out.invalid);
+        $("msg").value = "";
+      } catch (err) {
+        addTurn("Error", err.message, "", true);
+      } finally {
+        $("send").disabled = false;
+        loadTasks();
+      }
+    });
+
+    $("user").addEventListener("change", loadTasks);
+  </script>
+</body>
+</html>

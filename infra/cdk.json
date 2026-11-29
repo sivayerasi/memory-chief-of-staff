@@ -1,0 +1,8 @@
+{
+  "app": "../.venv/bin/python app.py",
+  "context": {
+    "sweep_rate_minutes": 60,
+    "followup_window_seconds": 86400,
+    "followup_max_total": 3
+  }
+}

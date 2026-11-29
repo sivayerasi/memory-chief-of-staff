@@ -1,0 +1,365 @@
+{
+  "project": "Memory-Backed Personal Chief of Staff (ADV08)",
+  "cloud_preference": "aws",
+  "region": "us-east-1",
+  "model_id": "us.anthropic.claude-sonnet-4-6",
+  "deployment": {
+    "cloud_account_map": {
+      "dev": {
+        "provider": "aws",
+        "account": "705229834629",
+        "region": "us-east-1",
+        "profile": "infinitra-build",
+        "resource_prefix": "siva-cos",
+        "notes": "shared org account (build-team-b); admin role"
+      }
+    },
+    "ui": "private S3 + CloudFront (OAC), /api/* -> API GW HTTP API, adr ADR-011",
+    "iac": "CDK Python, single cdk deploy"
+  },
+  "architecture": {
+    "memory_store": "chromadb-on-efs",
+    "memory_lambda": "container-image,arm64,isolated-vpc",
+    "main_lambda": "zip,no-vpc",
+    "nat_gateway": "none",
+    "memory_lambda_reserved_concurrency": 1,
+    "memory_call_retry": "exponential backoff + jitter on TooManyRequests",
+    "chroma_client_reset_on_error": true
+  },
+  "build_todos": [
+    {
+      "id": "load-test-5-users",
+      "what": "Re-run 5-user concurrent test against the real stack",
+      "source": "docs/explorations/002-chromadb-efs-concurrent-users.md"
+    }
+  ],
+  "patterns": [
+    "Split Lambdas: memory Lambda in isolated VPC + main Lambda outside VPC",
+    "ChromaDB facts with saved_at timestamp, newest-first recall",
+    "Memory Lambda as container image with baked-in embedding model"
+  ],
+  "constraints": {
+    "list": [
+      "No NAT Gateway",
+      "API Gateway 30s reply limit",
+      "ChromaDB on EFS unsafe with concurrent writers",
+      "Extra infra cost target <= ~$20/month"
+    ],
+    "budget": "<= $25/month incl Bedrock",
+    "timeline": "2-3 days baseline, ~4-5 days with stretch; deadline unknown",
+    "team_size": 1,
+    "non_negotiables": [
+      "ChromaDB for facts",
+      "Bedrock via IAM, no API key",
+      "cdk deploy whole stack",
+      "us-east-1",
+      "claude-sonnet-4-6"
+    ],
+    "compliance": [],
+    "compliance_review": "not_needed",
+    "data_residency": "us-east-1",
+    "data_types": [
+      "low-sensitivity personal facts",
+      "demo email address"
+    ],
+    "compliance_controls": [
+      {
+        "id": "CR-1",
+        "title": "Encryption at rest"
+      },
+      {
+        "id": "CR-2",
+        "title": "No secrets in code/logs"
+      },
+      {
+        "id": "CR-3",
+        "title": "Least-privilege IAM"
+      },
+      {
+        "id": "CR-4",
+        "title": "Demo-data UI notice"
+      },
+      {
+        "id": "CR-5",
+        "title": "SES sandbox + follow-up cap"
+      },
+      {
+        "id": "CR-6",
+        "title": "RemovalPolicy.DESTROY"
+      },
+      {
+        "id": "CR-7",
+        "title": "Input validation"
+      }
+    ],
+    "cloud_preference": {
+      "value": "aws",
+      "weight": "hard"
+    }
+  },
+  "open_decisions": [
+    "recall_episodes on DynamoDB or ChromaDB",
+    "Keep-warm ping vs accept cold start",
+    "Delete or keep spike ECR image"
+  ],
+  "vision": {
+    "problem": "Busy person needs an assistant that remembers tasks/facts across days and follows up without nagging",
+    "target_users": "Single busy person delegating multi-day tasks (unauthenticated demo)",
+    "success_metrics": [
+      "All 8 spec exit-check items",
+      "Score >=75 baseline",
+      "Gate 1 and Gate 2 = Y",
+      "Stretch: aim for full +10"
+    ],
+    "business_model": "none (course assignment)"
+  },
+  "scope": {
+    "baseline": "all required",
+    "stretch": [
+      "step-functions-retry-catch",
+      "chaos-depth",
+      "load-depth-5plus-users",
+      "cloudwatch-dashboards-alarms"
+    ],
+    "out_of_scope": [
+      "authentication",
+      "multi-region"
+    ]
+  },
+  "open_questions": [
+    "Submission deadline"
+  ],
+  "project_type": [
+    "agent",
+    "backend"
+  ],
+  "ai_ml": {
+    "approach": "api",
+    "model_type": "pre-trained",
+    "purpose": "orchestrate",
+    "pattern": "single",
+    "latency_requirement": "real-time",
+    "guardrails_needed": true,
+    "eval_required": true,
+    "prompt_versioning": true,
+    "embeddings": {
+      "model": "Chroma ONNX all-MiniLM-L6-v2 baked into memory image",
+      "adr": "ADR-010"
+    }
+  },
+  "stakeholders": {
+    "owner": "Siva Yerasi",
+    "approver": "Grader/instructor",
+    "affected": "Build team B (shared account)"
+  },
+  "nfrs": {
+    "availability": "best-effort, demo",
+    "latency": {
+      "chat_p95_s": 10,
+      "hard_limit_s": 30,
+      "recall_warm_s": 1,
+      "recall_cold_s": 4
+    },
+    "scalability": "5-10 concurrent users",
+    "security": "no login (spec), IAM only, no API keys",
+    "max_planning_turns": 5,
+    "followup_cap": {
+      "per_task_per_24h": 1,
+      "total_per_task": 3
+    },
+    "recall_max_facts": 5,
+    "priorities": [
+      "correctness",
+      "cost",
+      "speed"
+    ]
+  },
+  "risks": [
+    {
+      "id": "R1",
+      "description": "ChromaDB locks with concurrent writers",
+      "impact": "high"
+    },
+    {
+      "id": "R2",
+      "description": "Claude Sonnet 4.6 not enabled in org account",
+      "impact": "high"
+    },
+    {
+      "id": "R3",
+      "description": "LLM doesn't reliably apply correctness rules (riskiest)",
+      "impact": "high",
+      "mitigation": "enforce in code + automated tests"
+    },
+    {
+      "id": "R4",
+      "description": "SES sandbox"
+    },
+    {
+      "id": "R5",
+      "description": "latency near 30s"
+    },
+    {
+      "id": "R6",
+      "description": "slow fresh deploy"
+    },
+    {
+      "id": "R7",
+      "description": "open URL cost abuse"
+    },
+    {
+      "id": "R8",
+      "description": "resources left running"
+    },
+    {
+      "id": "R9",
+      "description": "timeline with all stretch"
+    },
+    {
+      "id": "R10",
+      "description": "shared account / SSO issues"
+    }
+  ],
+  "prebuild_checks": {
+    "bedrock_claude_sonnet_4_6": "ACTIVE, converse OK (0.7s)",
+    "bedrock_iam_note": "Inference profile routes to us-east-1/us-east-2/us-west-2; grant InvokeModel on profile ARN + all 3 foundation-model ARNs",
+    "ses": {
+      "sandbox": true,
+      "daily_quota_shared": 200,
+      "rate_per_sec": 1,
+      "demo_recipient": "sivayerasi2@gmail.com",
+      "recipient_status": "SUCCESS (verified)"
+    }
+  },
+  "agents": {
+    "pattern": "single",
+    "agents": [
+      {
+        "name": "chief-of-staff",
+        "tools": [
+          "recall_facts",
+          "save_fact",
+          "recall_episodes",
+          "store_episode",
+          "list_open_tasks"
+        ],
+        "authority": "autonomous",
+        "model": "us.anthropic.claude-sonnet-4-6"
+      }
+    ],
+    "routing": {
+      "type": "conditional",
+      "max_loops": 5,
+      "mechanism": "hybrid: forced route_query tool -> code logs + fetches -> answer loop (<=5 turns) -> no-invention guard",
+      "adr": "ADR-002"
+    },
+    "guardrails": {
+      "cost_ceiling_per_request": "$0.05",
+      "time_ceiling_seconds": 30,
+      "escalation": {
+        "on": [
+          "turn cap",
+          "repeated tool failure",
+          "unorderable conflict"
+        ],
+        "action": "reply asking user + task status=blocked + audit escalated; no email",
+        "adr": "ADR-009"
+      }
+    },
+    "governance": {
+      "owner": "Siva Yerasi",
+      "log_level": "all-actions"
+    }
+  },
+  "data": {
+    "long_term_facts": {
+      "store": "chromadb",
+      "hosting": "efs",
+      "memory_lambda": {
+        "package": "container-image",
+        "arch": "arm64",
+        "vpc": "isolated",
+        "reserved_concurrency": 1
+      },
+      "adr": "ADR-001",
+      "reconciliation": {
+        "on_save": "label_fact -> {subject,attribute,value}; supersede active same user+subject+attribute",
+        "on_recall": "group by subject+attribute, newest saved_at wins, older as changed_from note; possible_conflict safety net",
+        "delete": "never, supersede only",
+        "adr": "ADR-003"
+      }
+    },
+    "followups": {
+      "mechanism": "claim-first DynamoDB conditional UpdateItem, then SES",
+      "digest": "one email per user per sweep",
+      "settings": {
+        "FOLLOWUP_WINDOW_SECONDS": 86400,
+        "FOLLOWUP_MAX_TOTAL": 3,
+        "demo_window_seconds": 120
+      },
+      "schedule": "hourly (configurable)",
+      "adr": "ADR-004"
+    },
+    "episodes": {
+      "store": "dynamodb",
+      "action_key": "Claude-normalized label e.g. email:ravi, reuse existing keys",
+      "adr": "ADR-006"
+    },
+    "dynamodb_tables": {
+      "tasks": "PK user_id, SK task_id; GSI status+due_at for sweep",
+      "episodes": "PK user_id, SK action_key#ts",
+      "audit": "PK user_id, SK ts#request_id",
+      "sessions": "PK user_id, SK ts; last 10 turns; TTL 7d",
+      "billing": "on-demand",
+      "adr": "ADR-007"
+    },
+    "short_term": {
+      "persist": "last 10 messages per user, TTL 7 days",
+      "adr": "ADR-008"
+    }
+  },
+  "boundaries": {
+    "chat": "API GW HTTP API -> SFN Express sync -> steps Lambda (zip, no VPC) -> memory Lambda (VPC)",
+    "sweep": "EventBridge -> SFN workflow -> steps Lambda",
+    "steps_lambda": "single function, action field, plain-function steps + local runner",
+    "adr": "ADR-005"
+  },
+  "testing": {
+    "unit": "pytest local with fakes + local step runner",
+    "integration": "harness vs deployed stack, saves transcripts",
+    "adr": "ADR-012"
+  },
+  "observability": {
+    "metrics": [
+      "MemoryMiss",
+      "CapSkipped",
+      "Escalation",
+      "Errors",
+      "Latency"
+    ],
+    "format": "CloudWatch EMF",
+    "dashboard": 1,
+    "alarms": 3,
+    "alarm_target": "SNS email sivayerasi2@gmail.com",
+    "adr": "ADR-013"
+  },
+  "chaos": {
+    "approach": "test-mode fault-injection flags per step (memory_down, bedrock_timeout, dynamo_throttle)",
+    "fis": false,
+    "adr": "ADR-014"
+  },
+  "security": {
+    "api_throttle": {
+      "rate": 5,
+      "burst": 10
+    },
+    "budget_alert_usd": 20,
+    "budget_note": "may need org admin; else skip",
+    "adr": "ADR-015"
+  },
+  "build_tooling": {
+    "lambda_runtime": "python3.12",
+    "iac": "CDK Python",
+    "adr": "ADR-016"
+  }
+}

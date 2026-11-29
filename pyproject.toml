@@ -1,0 +1,14 @@
+[project]
+name = "siva-cos-chief-of-staff"
+version = "0.1.0"
+description = "Memory-backed personal chief of staff (Infinitra ADV08)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src/steps"]
+testpaths = ["tests/unit"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
