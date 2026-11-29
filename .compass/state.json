@@ -170,15 +170,20 @@
       "started_at": "2026-11-29T13:59:11Z",
       "scaffold_generated": true,
       "scaffold_archetype": "backend+agent (serverless, CDK Python)",
-      "current_step": 1,
+      "current_step": 2,
       "steps": {
-        "1": "walking skeleton: scaffold done, deploy pending",
+        "1": "done: walking skeleton deployed and verified",
         "2": "memory+routing",
         "3": "gate 2 tests",
         "4": "followup sweep",
         "5": "reliability evidence",
         "6": "readme+fresh deploy",
         "7": "stretch"
+      },
+      "deployed": {
+        "stack": "SivaCosChiefOfStaff",
+        "app_url": "https://d19wm7q8w59khh.cloudfront.net",
+        "at": "2026-11-29T15:11:03Z"
       }
     }
   }

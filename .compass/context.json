@@ -11,7 +11,8 @@
         "region": "us-east-1",
         "profile": "infinitra-build",
         "resource_prefix": "siva-cos",
-        "notes": "shared org account (build-team-b); admin role"
+        "notes": "shared org account (build-team-b); admin role",
+        "stack": "SivaCosChiefOfStaff"
       }
     },
     "ui": "private S3 + CloudFront (OAC), /api/* -> API GW HTTP API, adr ADR-011",
@@ -499,5 +500,11 @@
       ],
       "crs": []
     }
-  }
+  },
+  "learnings": [
+    "Tool kills background commands after 2 min: run deploys in foreground (30 min cap) under caffeinate",
+    "HttpStepFunctionsIntegration default mapping omits Input: set Input=$request.body",
+    "python.org macOS Python lacks CA bundle: use certifi in tests",
+    "Dockerfile: copy handler.py after model download so code edits don't re-upload 175 MB"
+  ]
 }

@@ -29,6 +29,10 @@ class Api(Construct):
                 "ChatIntegration",
                 state_machine=chat,
                 subtype=apigw.HttpIntegrationSubtype.STEPFUNCTIONS_START_SYNC_EXECUTION,
+                # The default mapping omits Input, so the request body must be passed explicitly.
+                parameter_mapping=apigw.ParameterMapping()
+                .custom("StateMachineArn", chat.state_machine_arn)
+                .custom("Input", "$request.body"),
             ),
         )
         self.http_api.add_routes(

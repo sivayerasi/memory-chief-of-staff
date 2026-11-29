@@ -119,14 +119,21 @@ class Orchestration(Construct):
 
     # ---------- chat: Express, synchronous ----------
     def _chat_state_machine(self) -> sfn.StateMachine:
+        # Return only the friendly validation message, never the Lambda stack trace.
         invalid = sfn.Pass(
             self,
-            "InvalidInputReply",
-            parameters={
-                "reply": "Invalid input. Please send a user id and a message.",
-                "invalid": True,
-                "detail.$": "$.error.Cause",
-            },
+            "ParseInvalidInput",
+            parameters={"cause.$": "States.StringToJson($.error.Cause)"},
+        ).next(
+            sfn.Pass(
+                self,
+                "InvalidInputReply",
+                parameters={
+                    "reply": "Invalid input. Please send a user id and a message.",
+                    "invalid": True,
+                    "detail.$": "$.cause.errorMessage",
+                },
+            )
         )
         degraded = sfn.Pass(
             self,

@@ -3,3 +3,4 @@ boto3>=1.35
 pytest>=8.0
 moto[dynamodb]>=5.0
 ruff>=0.6
+certifi>=2024.0
