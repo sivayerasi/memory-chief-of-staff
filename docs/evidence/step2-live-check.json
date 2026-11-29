@@ -1,0 +1,101 @@
+{
+  "user_id": "siva-step2",
+  "transcript": [
+    {
+      "user": "Ravi's office is in Pune.",
+      "request_id": "8828602a-e01d-4bf2-b471-c75d02070ec7",
+      "reply": "Got it \u2014 I've saved that Ravi's office is in Pune.",
+      "memory_used": [
+        "long_term"
+      ],
+      "memory_status": {
+        "long_term": "miss"
+      },
+      "route_reason": "The user is stating a new durable fact about Ravi's office location that should be saved for future reference.",
+      "tools_called": [
+        "save_fact"
+      ],
+      "turns": 2,
+      "escalated": false,
+      "seconds": 25.6
+    },
+    {
+      "user": "Update: Ravi moved to Mumbai.",
+      "request_id": "ec7f62c8-bb97-4fa9-b60e-14389bd29504",
+      "reply": "Got it \u2014 Ravi's office is now in Mumbai (updated from Pune). I'll use that going forward.",
+      "memory_used": [
+        "long_term"
+      ],
+      "memory_status": {
+        "long_term": "hit"
+      },
+      "route_reason": "The user is stating a new durable fact about Ravi's location that needs to be stored and updated in long-term memory.",
+      "tools_called": [
+        "save_fact"
+      ],
+      "turns": 2,
+      "escalated": false,
+      "seconds": 6.4
+    },
+    {
+      "user": "Where is Ravi based?",
+      "request_id": "114a3e5b-2ae9-4889-ae4e-dd9505ec6192",
+      "reply": "Ravi's office is in Mumbai (updated from Pune).",
+      "memory_used": [
+        "long_term"
+      ],
+      "memory_status": {
+        "long_term": "hit"
+      },
+      "route_reason": "The user is asking about a durable fact regarding a person's location, which would be stored in long-term memory.",
+      "tools_called": [],
+      "turns": 1,
+      "escalated": false,
+      "seconds": 4.2
+    },
+    {
+      "user": "What's Ravi's phone number?",
+      "request_id": "da14ccc7-c3b5-4155-ab10-f8199ec36c26",
+      "reply": "I have no record yet of Ravi's phone number. Could you share it so I can save it for future reference?",
+      "memory_used": [
+        "long_term"
+      ],
+      "memory_status": {
+        "long_term": "hit"
+      },
+      "route_reason": "The user is asking for a specific contact detail (phone number) about a person named Ravi, which is a durable fact stored in long-term memory.",
+      "tools_called": [],
+      "turns": 1,
+      "escalated": false,
+      "seconds": 3.2
+    },
+    {
+      "user": "Remind me to book the Delhi hotel by Friday.",
+      "request_id": "76b9d664-5f6b-402c-a85b-3c14b905acce",
+      "reply": "Done \u2014 I've set a reminder to book the Delhi hotel by Friday, December 4. I'll flag it if it's still open as the deadline approaches. Let me know if you need help finding options or anything else for the trip!",
+      "memory_used": [
+        "tasks"
+      ],
+      "memory_status": {
+        "tasks": "miss"
+      },
+      "route_reason": "The user wants to set a new reminder/task to book the Delhi hotel by Friday, which should be stored as a pending task.",
+      "tools_called": [
+        "create_task"
+      ],
+      "turns": 2,
+      "escalated": false,
+      "seconds": 8.9
+    }
+  ],
+  "open_tasks": [
+    {
+      "task_id": "376450b5f0",
+      "title": "Book the Delhi hotel",
+      "status": "open",
+      "due_at": "2026-12-04",
+      "followup_count": 0,
+      "created_at": "2026-11-29T15:44:57.370+00:00"
+    }
+  ]
+}
