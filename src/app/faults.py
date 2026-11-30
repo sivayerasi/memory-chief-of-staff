@@ -8,7 +8,7 @@ TEST_MODE (local/unit tests) accepts faults without a token.
 import hmac
 import time
 
-from errors import InjectedFault
+from common import InjectedFault
 
 CHAT_FAULTS = {"route", "fetch_memory", "memory_lambda", "agent_turn", "guard", "audit"}
 TOOL_FAULTS = {f"tool:{t}" for t in ("recall_facts", "save_fact", "recall_episodes", "store_episode",

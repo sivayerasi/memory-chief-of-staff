@@ -14,7 +14,7 @@ class Api(Construct):
         scope: Construct,
         construct_id: str,
         *,
-        steps_function: lambda_.IFunction,
+        chat_function: lambda_.IFunction,
     ) -> None:
         super().__init__(scope, construct_id)
 
@@ -25,12 +25,12 @@ class Api(Construct):
             path="/api/chat",
             methods=[apigw.HttpMethod.POST],
             # New id on purpose: AWS cannot change an existing Step Functions integration into a Lambda one in place.
-            integration=integrations.HttpLambdaIntegration("ChatLambdaIntegration", steps_function),
+            integration=integrations.HttpLambdaIntegration("ChatLambdaIntegration", chat_function),
         )
         self.http_api.add_routes(
             path="/api/tasks",
             methods=[apigw.HttpMethod.GET],
-            integration=integrations.HttpLambdaIntegration("TasksIntegration", steps_function),
+            integration=integrations.HttpLambdaIntegration("TasksIntegration", chat_function),
         )
 
         # Cost guard (R7): throttle the unauthenticated API.

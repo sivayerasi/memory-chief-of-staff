@@ -1,15 +1,19 @@
-"""Thin wrapper over Bedrock converse() (IAM role auth, no API key).
+"""Everything that talks to the outside: Claude (Bedrock), the memory Lambda, and the Deps container.
 
-Throttling: the account allows only 10 Claude requests/minute, so a throttled call is
-retried with growing waits, but only while there is time left before the request
-deadline (the API must answer within 30 s). Out of time -> BedrockThrottled.
-"""
+Deps is built once per Lambda worker; tests inject fakes with set_deps()."""
+import json
 import random
 import time
+from dataclasses import dataclass
+from typing import Any
 
 from botocore.exceptions import ClientError
-from errors import BedrockThrottled
+from common import BedrockThrottled, MemoryBusy, MemoryFailed
+from config import Settings, load_settings
 
+# ---------------- Claude on Bedrock ----------------
+# Thin wrapper over converse() (IAM role auth, no API key). The account allows 10 Claude requests/minute,
+# so a throttled call is retried with growing waits, but only while time is left before the request deadline.
 _RETRYABLE_CODES = {"ThrottlingException", "ServiceUnavailableException", "ModelNotReadyException"}
 DEFAULT_BUDGET_SECONDS = 10.0  # when no request deadline is set
 MIN_CALL_SECONDS = 4.0         # time a Claude call needs; don't start a retry with less left
@@ -82,3 +86,82 @@ class Bedrock:
             if tool_use and tool_use.get("name") == name:
                 return tool_use.get("input") or {}
         raise ValueError(f"model did not call {name}")
+
+
+# ---------------- memory Lambda (ChromaDB) ----------------
+# Retries throttling with backoff + jitter (ADR-001).
+class MemoryClient:
+    def __init__(self, lambda_client, function_name: str, max_attempts: int = 6) -> None:
+        self.client = lambda_client
+        self.function_name = function_name
+        self.max_attempts = max_attempts
+
+    def call(self, payload: dict) -> dict:
+        for attempt in range(self.max_attempts):
+            try:
+                resp = self.client.invoke(
+                    FunctionName=self.function_name, Payload=json.dumps(payload).encode()
+                )
+            except self.client.exceptions.TooManyRequestsException:
+                time.sleep(min(2.0, 0.1 * 2**attempt) * random.uniform(0.5, 1.5))
+                continue
+            body = json.loads(resp["Payload"].read() or b"{}")
+            if resp.get("FunctionError") or not body.get("ok", False):
+                raise MemoryFailed(str(body.get("error") or body.get("errorMessage") or body)[:300])
+            return body.get("result", {})
+        raise MemoryBusy(f"memory still busy after {self.max_attempts} attempts")
+
+
+# ---------------- dependency container ----------------
+@dataclass
+class Deps:
+    settings: Settings
+    bedrock: Any
+    memory: Any
+    ddb: Any  # boto3 DynamoDB resource
+    ses: Any  # boto3 sesv2 client
+    secrets: Any = None  # boto3 secretsmanager client (chaos token only)
+
+
+_deps: Deps | None = None
+
+
+def build_deps(settings: Settings) -> Deps:
+    import boto3
+    from botocore.config import Config
+
+
+    return Deps(
+        settings=settings,
+        bedrock=Bedrock(
+            boto3.client(
+                "bedrock-runtime",
+                region_name=settings.region,
+                config=Config(read_timeout=12, retries={"max_attempts": 1, "mode": "standard"}),
+            ),
+            settings.model_id,
+        ),
+        memory=MemoryClient(
+            boto3.client(
+                "lambda",
+                region_name=settings.region,
+                config=Config(read_timeout=15, retries={"max_attempts": 1, "mode": "standard"}),
+            ),
+            settings.memory_function,
+        ),
+        ddb=boto3.resource("dynamodb", region_name=settings.region),
+        ses=boto3.client("sesv2", region_name=settings.region),
+        secrets=boto3.client("secretsmanager", region_name=settings.region),
+    )
+
+
+def get_deps() -> Deps:
+    global _deps
+    if _deps is None:
+        _deps = build_deps(load_settings())
+    return _deps
+
+
+def set_deps(deps: Deps | None) -> None:
+    global _deps
+    _deps = deps

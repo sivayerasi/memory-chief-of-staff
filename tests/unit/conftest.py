@@ -20,8 +20,8 @@ os.environ.pop("AWS_PROFILE", None)
 import boto3
 import pytest
 from clients import Deps, set_deps
+from common import MemoryFailed
 from config import Settings
-from errors import MemoryFailed
 from moto import mock_aws
 
 ROOT = Path(__file__).resolve().parents[2]

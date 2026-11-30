@@ -3,16 +3,14 @@
 Claim first, then send: each due task is claimed with ONE conditional DynamoDB update that only
 succeeds if no follow-up went out inside the window AND fewer than the max were sent. Two
 overlapping sweeps can't both win, so a task can never get a duplicate reminder.
-One digest email per user per sweep. SES sandbox: emails go to the verified demo address.
-"""
+One digest email per user per sweep. SES sandbox: emails go to the verified demo address."""
 import uuid
 from datetime import UTC, datetime, timedelta
 
-import metrics
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
+from common import emit, now_iso, plain
 from faults import SWEEP_FAULTS, accept_faults, maybe_fail
-from util import now_iso, plain
 
 DUE_STATUSES = ("open", "blocked")
 MAX_TASKS_PER_SWEEP = 100
@@ -90,7 +88,7 @@ def claim_task(task: dict, deps) -> dict:
         else:
             reason = "window"
         result.update(claimed=False, reason=reason, followup_count=count)
-    metrics.emit({"claimed": "FollowupClaimed", "window": "FollowupSkippedWindow",
+    emit({"claimed": "FollowupClaimed", "window": "FollowupSkippedWindow",
                   "total_cap": "FollowupSkippedTotalCap"}.get(result["reason"], "FollowupSkippedNotOpen"))
     _audit(deps, task["user_id"], "followup_claim", task_id=task["task_id"], claimed=result["claimed"],
            reason=result["reason"], followup_count=result["followup_count"])
@@ -140,7 +138,7 @@ def send_digest(digest: dict, deps) -> dict:
         result = {"user_id": user_id, "sent": True, "task_ids": task_ids, "message_id": resp.get("MessageId")}
     except Exception as exc:  # noqa: BLE001 - errs toward NOT nagging: no resend inside the window
         result = {"user_id": user_id, "sent": False, "task_ids": task_ids, "error": type(exc).__name__}
-    metrics.emit("FollowupEmailSent" if result["sent"] else "FollowupEmailFailed")
+    emit("FollowupEmailSent" if result["sent"] else "FollowupEmailFailed")
     _audit(deps, user_id, "followup_email", sent=result["sent"], task_ids=task_ids,
            message_id=result.get("message_id", ""), error=result.get("error", ""))
     return result
@@ -166,7 +164,7 @@ def audit_sweep(state: dict, deps) -> dict:
 def audit_sweep_failure(state: dict, deps) -> dict:
     """Catch path for a failed sweep step: record it so no sweep failure goes unlogged."""
     error = state.get("error") or {}
-    metrics.emit("SweepFailed")
+    emit("SweepFailed")
     summary = {
         "failed": True,
         "error": str(error.get("Error", "Unknown"))[:100],

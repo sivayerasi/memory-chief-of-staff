@@ -1,4 +1,4 @@
-"""The two workflows, run in code inside the Lambdas (ADR-018; replaces Step Functions, ADR-005).
+"""The two workflows, run as plain Python inside the Lambdas (ADR-018).
 
 Chat:   validate → route → fetch_memory → agent_turn (repeat, ≤ cap) → [escalate] → guard → audit → reply
 Sweep:  list_due_tasks → claim_task (each) → group_by_user → send_digest (each) → audit_sweep
@@ -12,14 +12,60 @@ import copy
 import json
 import time
 
-from actions import ACTIONS
-from errors import InvalidInput, MemoryBusy
-from util import seconds_left
+from agent import agent_turn, fetch_memory, route
+from audit import DEGRADED_REPLY, audit, audit_failure
+from common import InvalidInput, MemoryBusy, seconds_left
+from followups import (
+    audit_sweep,
+    audit_sweep_failure,
+    claim_task,
+    group_by_user,
+    list_due_tasks,
+    send_digest,
+)
+from guardrails import escalate, guard, validate
 
 AGENT_TURN_MIN_SECONDS = 8.0   # don't start another Claude turn with less than this left (one call can take ~12 s)
 MEMORY_RETRY_PAUSE = 1.0
 INVALID_REPLY = "Invalid input. Please send a user id and a message."
-DEGRADED_REPLY = "Sorry, I couldn't complete that right now. I haven't guessed anything. Please try again."
+
+
+def reply(state: dict, deps) -> dict:
+    """Shape the final response for the page."""
+    route_info = state.get("route") or {}
+    memory = state.get("memory") or {}
+    return {
+        "request_id": state["request_id"],
+        "reply": state.get("answer", ""),
+        "memory_used": route_info.get("memory", []),
+        "memory_status": {k: v.get("status", "") for k, v in memory.items()},
+        "route_reason": route_info.get("reason", ""),
+        "tools_called": [t["tool"] for t in state.get("tools_called", [])],
+        "turns": int(state.get("turns", 0)),
+        "escalated": bool(state.get("escalated", False)),
+    }
+
+
+# Step name -> function. Dispatching by name lets tests replace one step and lets _run_step retry any of them.
+ACTIONS = {
+    # chat
+    "validate": validate,
+    "route": route,
+    "fetch_memory": fetch_memory,
+    "agent_turn": agent_turn,
+    "escalate": escalate,
+    "guard": guard,
+    "audit": audit,
+    "reply": reply,
+    "audit_failure": audit_failure,
+    # follow-up sweep
+    "list_due_tasks": list_due_tasks,
+    "claim_task": claim_task,
+    "group_by_user": group_by_user,
+    "send_digest": send_digest,
+    "audit_sweep": audit_sweep,
+    "audit_sweep_failure": audit_sweep_failure,
+}
 
 
 def _error(exc: Exception) -> dict:

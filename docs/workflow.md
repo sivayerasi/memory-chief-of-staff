@@ -1,6 +1,6 @@
 # Workflow: how a request and a follow-up run, step by step
 
-Two workflows run **inside the Lambdas**, in plain code (`src/steps/workflow.py`, ADR-018; they used to run in AWS Step Functions). Each step is one small function in `src/steps/actions/`. Every step receives one shared bundle of data (the **state**), adds to it, and passes it on.
+Two workflows run **inside the Lambdas**, in plain code (`src/app/workflow.py`, ADR-018; they used to run in AWS Step Functions). Each step is one small function, grouped by job in `src/app/` (`guardrails.py`, `agent.py`, `audit.py`, `followups.py`). Every step receives one shared bundle of data (the **state**), adds to it, and passes it on.
 
 | Workflow | Starts when | Runs in | Time limit |
 |---|---|---|---|
@@ -32,7 +32,7 @@ flowchart TD
 
 **Time budget:** each request has 22 s of work inside the 29 s Lambda limit. A Claude call is capped at 12 s and Claude retries stop at the deadline. The loop never starts a new agent turn with under 8 s left, and the guard skips its Claude check with under 6 s left. Memory: one retry (after 1 s) if the memory Lambda is busy, on every step.
 
-### Step 1: Validate (`actions/validate.py`)
+### Step 1: Validate (`guardrails.py`, `validate`)
 | | |
 |---|---|
 | **Inputs** | The request body: `user_id`, `message`. Optional: `max_turns`, `faults`, `chaos_token`. |
@@ -41,7 +41,7 @@ flowchart TD
 | **Decisions** | Valid input goes to Route. Invalid input takes the `InvalidInput` branch. |
 | **Errors** | `InvalidInput` returns "Invalid input…" with only the error message (no stack trace). Any other error goes to the failure path. |
 
-### Step 2: Route (`actions/route.py`)
+### Step 2: Route (`agent.py`, `route`)
 | | |
 |---|---|
 | **Inputs** | `message`. |
@@ -50,7 +50,7 @@ flowchart TD
 | **Decisions** | Specific question → one memory. Broad question → all four. Claude unavailable, busy, or empty answer → **fallback to all four** (and a `RouteFallback` metric). |
 | **Errors** | A Claude failure never stops the request; it falls back. An injected `route` fault also falls back. |
 
-### Step 3: FetchMemory (`actions/fetch_memory.py`)
+### Step 3: FetchMemory (`agent.py`, `fetch_memory`)
 | | |
 |---|---|
 | **Inputs** | `route.memory`, `user_id`, `message`. |
@@ -59,7 +59,7 @@ flowchart TD
 | **Decisions** | Per type: something found (hit), nothing stored (miss, so the prompt says "no record yet"), or lookup failed (unavailable, so the prompt says "couldn't check"). |
 | **Errors** | A failing lookup (memory Lambda down, DynamoDB error, injected fault) becomes `unavailable` for that type only. It never crashes the chat. The memory Lambda client retries a busy worker up to 6 times with growing waits. |
 
-### Step 4: AgentTurn (`actions/agent_turn.py`)
+### Step 4: AgentTurn (`agent.py`, `agent_turn`)
 | | |
 |---|---|
 | **Inputs** | The state, including the fetched memory; the conversation so far; 7 tool definitions. |
@@ -77,7 +77,7 @@ flowchart TD
 | **Decisions** | `done` → Guard. Cap reached, or under 8 s left → Escalate ("I'm stuck…" or "I ran out of time…"). Otherwise → AgentTurn again. The default cap is **5**. |
 | **Errors** | None. |
 
-### Step 6: Escalate (`actions/escalate.py`)
+### Step 6: Escalate (`guardrails.py`, `escalate`)
 | | |
 |---|---|
 | **Inputs** | `turns`, the partial `answer`, `task_ids` touched in this request. |
@@ -86,7 +86,7 @@ flowchart TD
 | **Decisions** | None. It always ends the loop. |
 | **Errors** | If blocking a task fails, it carries on, because the user must still get a reply. |
 
-### Step 7: Guard (`actions/guard.py`)
+### Step 7: Guard (`guardrails.py`, `guard`)
 | | |
 |---|---|
 | **Inputs** | `route`, each memory's status, `answer`, whether anything was written, whether a lookup found anything, `escalated`. |
@@ -95,7 +95,7 @@ flowchart TD
 | **Decisions** | Not risky → pass through. Risky and grounded → keep. Risky and unsupported claims → **replace**. |
 | **Errors** | If the grounding check fails or Claude is busy, the guard is **conservative**: it replaces the answer unless it already says "no record". |
 
-### Step 8: Audit (`actions/audit.py`)
+### Step 8: Audit (`audit.py`, `audit`)
 | | |
 |---|---|
 | **Inputs** | The whole state. |
@@ -104,7 +104,7 @@ flowchart TD
 | **Decisions** | None. |
 | **Errors** | A database write failure goes to the failure path, which logs the failure and replies honestly. |
 
-### Step 9: Reply (`actions/reply.py`)
+### Step 9: Reply (`workflow.py`, `reply`)
 | | |
 |---|---|
 | **Inputs** | The state. |
@@ -113,7 +113,7 @@ flowchart TD
 | **Decisions** | None. |
 | **Errors** | Any failure goes to the failure path. |
 
-### Failure path: AuditFailure (`actions/audit_failure.py`)
+### Failure path: AuditFailure (`audit.py`, `audit_failure`)
 | | |
 |---|---|
 | **Inputs** | The state so far, plus the error name and cause (built by `workflow.py` when a step raises). |
@@ -137,7 +137,7 @@ flowchart TD
     L & CL & GR & SE & AS -.->|any error| SF[Failure path: AuditSweepFailure]
 ```
 
-### Step 1: ListDueTasks (`actions/sweep.py`)
+### Step 1: ListDueTasks (`followups.py`)
 | | |
 |---|---|
 | **Inputs** | Optionally `user_ids` (tests only) and chaos faults with the token. |
@@ -198,8 +198,8 @@ flowchart TD
 |---|---|
 | The newer fact wins, with a "changed from" note | `reconcile.py` (code picks the winner by `saved_at`) |
 | No invented facts | The prompt, plus the Guard step |
-| Lookups only in the routed memory | `agent_turn.py` |
+| Lookups only in the routed memory | `agent.py` (`agent_turn`) |
 | At most 5 planning turns, and no new turn when time is short | The loop in `workflow.py` |
 | At most 1 follow-up per task per day, and 3 in total | The conditional update in ClaimTask |
 | No request ends without an answer or a log | The failure paths |
-| `user_id` comes from the request, never from Claude | `agent_turn.py` / `tools/__init__.py` |
+| `user_id` comes from the request, never from Claude | `agent.py` / `tools.py` |

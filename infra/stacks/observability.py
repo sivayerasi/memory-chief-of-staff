@@ -21,7 +21,7 @@ def _m(name: str, stat: str = "Sum", label: str | None = None) -> cw.Metric:
 
 class Observability(Construct):
     def __init__(self, scope: Construct, construct_id: str, *, http_api: apigw.HttpApi,
-                 steps_function: lambda_.Function, sweep_function: lambda_.Function,
+                 chat_function: lambda_.Function, sweep_function: lambda_.Function,
                  memory_function: lambda_.Function) -> None:
         super().__init__(scope, construct_id)
 
@@ -33,8 +33,8 @@ class Observability(Construct):
         # Handled failures (honest degraded replies) are counted by the ChatDegraded alarm below.
         chat_5xx = http_api.metric_server_error(period=FIVE_MIN, label="API 5xx (users saw an error)")
         all_lambda_errors = cw.MathExpression(
-            expression="steps + followups + memory",
-            using_metrics={"steps": steps_function.metric_errors(period=FIVE_MIN),
+            expression="chat + followups + memory",
+            using_metrics={"chat": chat_function.metric_errors(period=FIVE_MIN),
                            "followups": sweep_function.metric_errors(period=FIVE_MIN),
                            "memory": memory_function.metric_errors(period=FIVE_MIN)},
             label="Lambda errors", period=FIVE_MIN)
@@ -88,7 +88,7 @@ class Observability(Construct):
                 _m("FollowupSkippedTotalCap", label="skipped: total cap"),
                 _m("FollowupEmailFailed", label="email failed"), _m("SweepFailed", label="sweep failed")]),
             cw.GraphWidget(title="Lambda health", width=8, left=[
-                steps_function.metric_errors(period=FIVE_MIN, label="chat errors"),
+                chat_function.metric_errors(period=FIVE_MIN, label="chat errors"),
                 sweep_function.metric_errors(period=FIVE_MIN, label="follow-up errors"),
                 memory_function.metric_errors(period=FIVE_MIN, label="memory errors"),
                 memory_function.metric_throttles(period=FIVE_MIN, label="memory throttles (1 copy)")]),

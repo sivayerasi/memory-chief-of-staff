@@ -19,9 +19,9 @@ class ChiefOfStaffStack(Stack):
         # CloudFormation update the chat Lambda, log group, chaos secret and schedule in place instead of
         # trying to create same-named copies first (which fails for fixed names).
         compute = Compute(self, "Orchestration", data=data, memory_function=memory.function)
-        api = Api(self, "Api", steps_function=compute.function)
+        api = Api(self, "Api", chat_function=compute.function)
         web = Web(self, "Web", http_api=api.http_api)
-        Observability(self, "Observability", http_api=api.http_api, steps_function=compute.function,
+        Observability(self, "Observability", http_api=api.http_api, chat_function=compute.function,
                       sweep_function=compute.sweep_function, memory_function=memory.function)
 
         CfnOutput(self, "AppUrl", value=f"https://{web.distribution.distribution_domain_name}")

@@ -2,8 +2,8 @@
 import threading
 from datetime import UTC, datetime, timedelta
 
+import followups
 import pytest
-from actions import sweep
 from workflow import run_sweep
 
 
@@ -49,14 +49,14 @@ def test_due_open_and_blocked_tasks_only(deps, ses):
     put_task(deps, task_id="blocked", status="blocked")
     put_task(deps, task_id="future", due="2999-01-01")
     put_task(deps, task_id="done", status="done")
-    ids = sorted(t["task_id"] for t in sweep.list_due_tasks({}, deps)["tasks"])
+    ids = sorted(t["task_id"] for t in followups.list_due_tasks({}, deps)["tasks"])
     assert ids == ["blocked", "due"]
 
 
 def test_user_filter(deps, ses):
     put_task(deps, user="a")
     put_task(deps, user="b")
-    assert [t["user_id"] for t in sweep.list_due_tasks({"user_ids": ["a"]}, deps)["tasks"]] == ["a"]
+    assert [t["user_id"] for t in followups.list_due_tasks({"user_ids": ["a"]}, deps)["tasks"]] == ["a"]
 
 
 def test_second_sweep_inside_window_sends_nothing(deps, ses):
@@ -82,9 +82,9 @@ def test_total_cap_stops_followups_forever(deps, ses):
 
 def test_concurrent_claims_only_one_wins(deps, ses):
     put_task(deps)
-    task = sweep.list_due_tasks({}, deps)["tasks"][0]
+    task = followups.list_due_tasks({}, deps)["tasks"][0]
     results = []
-    threads = [threading.Thread(target=lambda: results.append(sweep.claim_task(task, deps))) for _ in range(5)]
+    threads = [threading.Thread(target=lambda: results.append(followups.claim_task(task, deps))) for _ in range(5)]
     for t in threads:
         t.start()
     for t in threads:

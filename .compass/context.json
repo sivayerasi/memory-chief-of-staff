@@ -416,7 +416,7 @@
         "CR-6"
       ]
     },
-    "src/steps/actions/": {
+    "src/app/": {
       "adrs": [
         "002",
         "003",
@@ -434,7 +434,7 @@
         "CR-7"
       ]
     },
-    "src/steps/clients/": {
+    "src/app/clients.py": {
       "adrs": [
         "001",
         "002"
@@ -446,7 +446,7 @@
         "CR-2"
       ]
     },
-    "src/steps/faults.py": {
+    "src/app/faults.py": {
       "adrs": [
         "014"
       ],
@@ -501,7 +501,7 @@
         "CR-3"
       ]
     },
-    "src/steps/workflow.py": {
+    "src/app/workflow.py": {
       "adrs": [
         "018",
         "002",

@@ -2,7 +2,7 @@
 
 - chat function  (`siva-cos-steps`):      API Gateway calls it for POST /api/chat and GET /api/tasks. 29 s limit.
 - follow-up function (`siva-cos-followups`): EventBridge calls it every hour. Needs more time (5 min).
-Both run the same code (src/steps); each gets only the permissions it uses (CR-3).
+Both run the same code (src/app); each gets only the permissions it uses (CR-3).
 """
 from aws_cdk import Duration, RemovalPolicy, Stack
 from aws_cdk import aws_events as events
@@ -14,7 +14,7 @@ from aws_cdk import aws_secretsmanager as secretsmanager
 from constructs import Construct
 
 from .data import Data
-from .paths import STEPS_SRC
+from .paths import APP_SRC
 
 MODEL_ID = "us.anthropic.claude-sonnet-4-6"
 MODEL_REGIONS = ("us-east-1", "us-east-2", "us-west-2")
@@ -85,7 +85,7 @@ class Compute(Construct):
             runtime=lambda_.Runtime.PYTHON_3_12,
             architecture=lambda_.Architecture.ARM_64,
             handler="handler.handler",
-            code=lambda_.Code.from_asset(str(STEPS_SRC), exclude=["__pycache__", "*.pyc"]),
+            code=lambda_.Code.from_asset(str(APP_SRC), exclude=["__pycache__", "*.pyc"]),
             memory_size=512,
             timeout=Duration.seconds(timeout_seconds),
             environment=env,

@@ -4,8 +4,8 @@ import json
 
 import pytest
 import workflow
+from common import MemoryBusy
 from conftest import end_turn
-from errors import MemoryBusy
 from test_sweep import FakeSes, get_task, put_task
 
 
@@ -66,10 +66,10 @@ def test_low_time_budget_stops_before_another_claude_turn(deps, monkeypatch):
 
 
 def test_guard_skips_claude_when_no_time_and_stays_conservative(deps, monkeypatch):
-    from actions import guard
+    import guardrails
     deps.bedrock.route = {"memory": ["long_term"], "reason": "t"}
     deps.bedrock.turns = [end_turn("Ravi is in Delhi.")]
-    monkeypatch.setattr(guard, "seconds_left", lambda state: guard.GUARD_MIN_SECONDS - 1)
+    monkeypatch.setattr(guardrails, "seconds_left", lambda state: guardrails.GUARD_MIN_SECONDS - 1)
     out = workflow.run_chat({"user_id": "siva", "message": "Where is Ravi?"}, deps)
     assert out["reply"].startswith("No record yet") and "Delhi" not in out["reply"]
     assert not [c for c in deps.bedrock.calls if c[0] == "check_grounding"]  # no Claude call was made

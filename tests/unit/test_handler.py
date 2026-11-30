@@ -1,8 +1,8 @@
 import json
 
 import pytest
+from common import InvalidInput
 from conftest import end_turn
-from errors import InvalidInput
 from handler import handler
 
 

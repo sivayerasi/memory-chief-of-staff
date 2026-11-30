@@ -1,14 +1,21 @@
-"""HTTP routes (API Gateway HTTP API, payload v2):
-POST /api/chat   {user_id, message, ...}  -> runs the chat workflow, returns the reply JSON
-GET  /api/tasks?user_id=...               -> the open-tasks panel
+"""Lambda entry point (the chat/API function and the follow-up function share this code).
+
+Events:
+- API Gateway HTTP API (payload v2):
+    POST /api/chat   {user_id, message, ...}  -> runs the chat workflow, returns the reply JSON
+    GET  /api/tasks?user_id=...               -> the open-tasks panel
+- Direct invoke / EventBridge: {"workflow": "sweep", ...}   (the follow-up job; IAM-protected, not reachable from the web)
 """
 import base64
 import json
 
 import workflow
-from actions.validate import validate_user_id
-from errors import InvalidInput
-from tools import list_open_tasks
+from clients import get_deps
+from common import InvalidInput
+from guardrails import validate_user_id
+from store import list_open_tasks
+
+SWEEP_INPUT_KEYS = ("user_ids", "faults", "chaos_token")  # only used by tests, and only with the chaos token
 
 
 def _response(status: int, body: dict) -> dict:
@@ -41,7 +48,7 @@ def _chat(event: dict, deps) -> dict:
     return _response(400 if out.get("invalid") else 200, out)
 
 
-def handle(event: dict, deps) -> dict:
+def _http(event: dict, deps) -> dict:
     http = event.get("requestContext", {}).get("http", {})
     method, path = http.get("method"), event.get("rawPath")
     if method == "POST" and path == "/api/chat":
@@ -53,3 +60,12 @@ def handle(event: dict, deps) -> dict:
             return _response(400, {"error": str(exc)})
         return _response(200, {"user_id": user_id, "tasks": list_open_tasks(user_id, deps)})
     return _response(404, {"error": "not found"})
+
+
+def handler(event, _context):
+    deps = get_deps()
+    if isinstance(event, dict) and "http" in (event.get("requestContext") or {}):
+        return _http(event, deps)
+    if isinstance(event, dict) and event.get("workflow") == "sweep":
+        return workflow.run_sweep({k: event[k] for k in SWEEP_INPUT_KEYS if k in event}, deps)
+    raise InvalidInput("unknown event")

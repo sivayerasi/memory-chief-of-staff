@@ -78,10 +78,10 @@ EventBridge (hourly) ─► Follow-up Lambda (5 min limit)                      
 
 | Service | Used for |
 |---|---|
-| Lambda | Steps Lambda (all chat and sweep steps), memory Lambda (ChromaDB) |
+| Lambda | Chat Lambda (all chat and sweep code, `src/app/`), memory Lambda (ChromaDB) |
 | Bedrock `converse()` | Claude Sonnet 4.6 via IAM role |
 | API Gateway (HTTP API) | Front door, throttled |
-| Lambda (in-code workflow) | The chat flow and the follow-up job run as plain steps in `src/steps/workflow.py`: one retry, failure logging, turn cap, time budget (ADR-018) |
+| Lambda (in-code workflow) | The chat flow and the follow-up job run as plain steps in `src/app/workflow.py`: one retry, failure logging, turn cap, time budget (ADR-018) |
 | DynamoDB | Episodes, open tasks, audit log, short-term session history |
 | ChromaDB on EFS | Long-term facts and preferences |
 | EventBridge | Hourly proactive follow-up sweep |
@@ -109,7 +109,7 @@ EventBridge (hourly) ─► Follow-up Lambda (5 min limit)                      
 
 1. **Route.** Claude is forced to call `route_query` and returns `{"memory": [...], "reason": "..."}`. Code validates it (unknown types dropped). If Claude is unavailable, it falls back to consulting all memory.
 2. **FetchMemory.** Code fetches exactly those memory types. No Claude call here. Each result is `hit`, `miss` (prompt says "no record yet"), or `unavailable` (prompt says "couldn't check it").
-3. **AgentTurn loop.** Claude answers using only the fetched memory and may call tools. **Lookup tools are limited to the routed memory types, enforced in code** (`actions/agent_turn.py`): a lookup outside the route is not run, returns "not consulted for this question", and is recorded in the audit log as `blocked`. Writes (save fact, create/complete task, store episode) follow the user's instruction and are not limited. Each turn is one Claude call. The workflow loops until done, the cap (5) is reached, or the time budget runs low.
+3. **AgentTurn loop.** Claude answers using only the fetched memory and may call tools. **Lookup tools are limited to the routed memory types, enforced in code** (`src/app/agent.py`): a lookup outside the route is not run, returns "not consulted for this question", and is recorded in the audit log as `blocked`. Writes (save fact, create/complete task, store episode) follow the user's instruction and are not limited. Each turn is one Claude call. The workflow loops until done, the cap (5) is reached, or the time budget runs low.
 4. **Guard.** If every needed memory missed and nothing was saved, a grounding check runs. Unsupported claims are replaced with an honest "No record yet…".
 5. **Audit.** One record per message: memory types and reason, hit/miss per type, every tool call with its memory type, turns, escalation, and guard result.
 
@@ -174,7 +174,7 @@ The five spec tools keep their **required** inputs exactly as specified. Optiona
 ## 7. Stretch: chaos testing and observability
 
 ### Step Functions (+4): not claimed
-The workflows originally ran in Step Functions with Retry/Catch on every state (ADR-005). They were moved into the Lambdas to keep the system simpler (ADR-018), so this stretch item is **not claimed**. Its behaviour is kept in code (`src/steps/workflow.py`) and unit-tested:
+The workflows originally ran in Step Functions with Retry/Catch on every state (ADR-005). They were moved into the Lambdas to keep the system simpler (ADR-018), so this stretch item is **not claimed**. Its behaviour is kept in code (`src/app/workflow.py`) and unit-tested:
 - **Catch:** any failed chat step goes to `audit_failure`, which writes a `chat_failed` audit record and replies "Sorry, I couldn't complete that… I haven't guessed anything." If even that fails, a fixed reply is returned. A failed follow-up step goes to `audit_sweep_failure` (a `sweep_failed` record), and the run still ends cleanly.
 - **Retry:** one retry when the memory Lambda is busy, on every chat step. Claude throttling is retried inside the Claude client until the request deadline.
 - **Time budget:** 22 s of work inside the 29 s Lambda limit. No new agent turn starts with under 8 s left, and the guard skips its Claude check with under 6 s left.
@@ -314,7 +314,7 @@ Live tests pace messages ~20 s apart because of the Bedrock quota (see [Known li
 | Path | What |
 |---|---|
 | `infra/` | CDK app: `data.py`, `memory.py`, `compute.py`, `api.py`, `web.py`, `observability.py` |
-| `src/steps/` | Steps Lambda: `actions/` (one per state), `tools/`, `clients/`, `prompts/`, `reconcile.py`, `faults.py` (token-gated chaos), `metrics.py` (CloudWatch EMF), `workflow.py` (the chat and follow-up workflows) |
+| `src/app/` | Chat and follow-up Lambda code, 13 flat files, no sub-folders (table below) |
 | `src/memory/` | Memory Lambda container (ChromaDB 1.5.9 on EFS) |
 | `web/index.html` | UI (single file): per-user chat view, tagged replies, open-tasks panel, demo notice |
 | `tests/unit/`, `tests/integration/` | Unit tests (moto, fake Claude, real ChromaDB); live tests |
@@ -326,6 +326,24 @@ Live tests pace messages ~20 s apart because of the Bedrock quota (see [Known li
 | `docs/workflow.md` | Chat and follow-up workflows, step by step (inputs, process, outputs, decisions, errors) |
 | `docs/decisions/` | Brief, compliance, NFRs, risks, backlog, agent spec, ADRs |
 | `docs/explorations/scripts/` | The 3 Explore test scripts that produced the ChromaDB numbers. The rest of the experiment (CDK stack, Lambda) was removed from the tree and is in git history: `git show 3242c2e:spike/efs-chroma/stack.py` |
+
+**Reading `src/app/`** (start with `handler.py`, then `workflow.py`):
+
+| File | What is inside |
+|---|---|
+| `handler.py` | Entry point AWS calls: the two web routes and the hourly sweep event |
+| `workflow.py` | The chat flow and the follow-up job, in order, with retry and failure handling |
+| `agent.py` | The Claude part: route, fetch memory, one agent turn |
+| `guardrails.py` | Input check, grounding guard, turn-cap escalation |
+| `audit.py` | Audit record per message, including failed ones |
+| `followups.py` | The hourly sweep and the frequency cap |
+| `tools.py` | The 7 tools Claude can call |
+| `store.py` | Reading and writing facts, episodes, tasks and short-term sessions |
+| `reconcile.py` | "Fresher fact wins" logic (pure code, no AWS) |
+| `clients.py` | Bedrock (Claude), the memory Lambda client, and the dependency container |
+| `faults.py` | Chaos switches (need the secret token) |
+| `config.py`, `common.py` | Settings from environment variables; errors, small helpers, CloudWatch metrics |
+| `prompts/` | The prompt text files |
 
 | ADR | Decision |
 |---|---|

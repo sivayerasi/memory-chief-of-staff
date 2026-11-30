@@ -5,7 +5,7 @@ description = "Memory-backed personal chief of staff (Infinitra ADV08)"
 requires-python = ">=3.12"
 
 [tool.pytest.ini_options]
-pythonpath = ["src/steps"]
+pythonpath = ["src/app"]
 testpaths = ["tests/unit"]
 addopts = "-q"
 

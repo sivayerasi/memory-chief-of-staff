@@ -2,11 +2,16 @@
 
 Required inputs match the spec exactly. Optional extras (labels on save_fact, action_key on
 episode tools) let Claude do the labelling inside the same call, saving a Claude request.
-user_id is always taken from the validated request, never from the model.
-"""
-from tools.episodes import recall_episodes, store_episode
-from tools.facts import recall_facts, save_fact
-from tools.tasks import complete_task, create_task, list_open_tasks
+user_id is always taken from the validated request, never from the model."""
+from store import (
+    complete_task,
+    create_task,
+    list_open_tasks,
+    recall_episodes,
+    recall_facts,
+    save_fact,
+    store_episode,
+)
 
 _KEY_DESC = ("Optional verb:object key, e.g. 'email:ravi'. Reuse an existing key from MEMORY when the "
              "meaning matches.")
