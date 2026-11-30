@@ -161,3 +161,55 @@ def test_lowered_turn_cap_escalates_after_one_turn(deps):
     assert out["turns"] == 1 and out["escalated"] is True
     assert "stuck after 1 planning step and" in out["reply"] and "marked 1 task as blocked" in out["reply"]
     assert deps.ddb.Table(deps.settings.tasks_table).scan()["Items"][0]["status"] == "blocked"
+
+
+# ---------- routed memory is enforced on read tools (ADR-002) ----------
+def _tool_result_text(deps, index=2):
+    return deps.bedrock.last_messages[index]["content"][0]["toolResult"]["content"][0]["text"]
+
+
+def test_read_tool_outside_the_route_is_blocked_and_audited(deps):
+    deps.ddb.Table(deps.settings.tasks_table).put_item(
+        Item={"user_id": "siva", "task_id": "t1", "title": "Secret task", "status": "open", "due_at": "2026-12-01"})
+    out = chat(deps, "show the long term memory storage", ["long_term"],
+               tool_use("list_open_tasks", {"user_id": "siva"}, tool_id="a"),
+               tool_use("recall_episodes", {"action": "anything"}, tool_id="b"),
+               end_turn("Only long-term facts: none yet."))
+
+    result = _tool_result_text(deps)
+    assert "was not run" in result and "tasks memory was not consulted" in result
+    assert "Secret task" not in result                      # nothing was fetched
+    item = audit_items(deps)[0]
+    assert item["memory_types"] == ["long_term"]
+    assert [(t["tool"], t["ok"], t.get("blocked")) for t in item["tools_called"]] == [
+        ("list_open_tasks", False, True), ("recall_episodes", False, True)]
+    assert out["tools_called"] == ["list_open_tasks", "recall_episodes"]
+
+
+def test_read_tool_inside_the_route_still_works(deps):
+    deps.ddb.Table(deps.settings.tasks_table).put_item(
+        Item={"user_id": "siva", "task_id": "t1", "title": "Book hotel", "status": "open", "due_at": "2026-12-01"})
+    chat(deps, "what's pending?", ["tasks"], tool_use("list_open_tasks", {"user_id": "siva"}), end_turn("Hotel."))
+    assert "Book hotel" in _tool_result_text(deps)
+    assert audit_items(deps)[0]["tools_called"] == [{"tool": "list_open_tasks", "memory": "tasks", "ok": True}]
+
+
+def test_write_tools_are_not_restricted_by_the_route(deps):
+    chat(deps, "Ravi moved to Mumbai", ["long_term"],
+         tool_use("create_task", {"title": "Tell the team"}), end_turn("Noted and tracked."))
+    assert deps.ddb.Table(deps.settings.tasks_table).scan()["Count"] == 1
+
+
+def test_broad_route_allows_every_read_tool(deps):
+    chat(deps, "what do you know about me?", ["long_term", "episodic", "tasks", "short_term"],
+         tool_use("list_open_tasks", {"user_id": "siva"}, tool_id="a"),
+         tool_use("recall_episodes", {"action": "x"}, tool_id="b"),
+         end_turn("Nothing yet."))
+    assert all(t.get("blocked") is None for t in audit_items(deps)[0]["tools_called"])
+
+
+def test_blocked_call_does_not_count_as_a_successful_lookup(deps):
+    deps.bedrock.grounding = {"grounded": False, "unsupported_claims": ["You have a Delhi trip"]}
+    out = chat(deps, "show my long-term memory", ["long_term"],
+               tool_use("list_open_tasks", {"user_id": "siva"}), end_turn("You have a Delhi trip."))
+    assert out["reply"].startswith("No record yet") and "Delhi" not in out["reply"]

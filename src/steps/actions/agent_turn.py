@@ -5,6 +5,7 @@ so the next turn can use them. Every tool call is recorded with its memory type 
 """
 import json
 
+import metrics
 from errors import BedrockThrottled
 from faults import maybe_fail
 from tools import TOOL_MEMORY, TOOL_SPECS, WRITE_TOOLS, run_tool
@@ -13,6 +14,11 @@ from util import load_prompt, now_iso
 from actions.fetch_memory import memory_context
 
 MAX_TOOL_RESULT_CHARS = 6000
+
+# Lookups are limited to the memory types the router chose (ADR-002), enforced here in code, not in the
+# prompt. Writes (save a fact, create/complete a task, store an episode) follow the user's instruction
+# and stay allowed.
+READ_TOOLS = {"recall_facts", "recall_episodes", "list_open_tasks"}
 
 
 def _first_message(state: dict) -> dict:
@@ -27,7 +33,21 @@ def _first_message(state: dict) -> dict:
 
 def _tool_result(tool_use: dict, state: dict, deps) -> dict:
     name, args = tool_use.get("name", ""), tool_use.get("input") or {}
-    record = {"tool": name, "memory": TOOL_MEMORY.get(name, "unknown"), "ok": True}
+    memory_type = TOOL_MEMORY.get(name, "unknown")
+    record = {"tool": name, "memory": memory_type, "ok": True}
+
+    consulted = (state.get("route") or {}).get("memory", [])
+    if name in READ_TOOLS and memory_type not in consulted:
+        record.update(ok=False, blocked=True)
+        state.setdefault("tools_called", []).append(record)
+        metrics.emit("ToolBlocked")
+        note = (f"{name} was not run: {memory_type} memory was not consulted for this question "
+                f"(consulted: {', '.join(consulted)}). Answer only from the memory that was consulted. "
+                f"Do not mention {memory_type} memory; if the user wants it, they can ask for it directly.")
+        payload = json.dumps({"result": {"error": note}})
+        return {"toolResult": {"toolUseId": tool_use["toolUseId"], "content": [{"text": payload}],
+                               "status": "error"}}
+
     try:
         maybe_fail(f"tool:{name}", state)
         if name not in TOOL_SPECS:
@@ -36,7 +56,7 @@ def _tool_result(tool_use: dict, state: dict, deps) -> dict:
         status = "success"
         if name in WRITE_TOOLS:
             state["wrote_memory"] = True
-        if name in ("recall_facts", "recall_episodes", "list_open_tasks") and result:
+        if name in READ_TOOLS and result:
             state["tool_hits"] = True
         if name in ("create_task", "complete_task") and isinstance(result, dict) and result.get("task_id"):
             state.setdefault("task_ids", []).append(result["task_id"])

@@ -83,7 +83,7 @@ EventBridge (hourly) ─► Step Functions Standard (sweep)                     
 
 1. **Route.** Claude is forced to call `route_query` and returns `{"memory": [...], "reason": "..."}`. Code validates it (unknown types dropped). If Claude is unavailable, it falls back to consulting all memory.
 2. **FetchMemory.** Code fetches exactly those memory types. No Claude call here. Each result is `hit`, `miss` (prompt says "no record yet"), or `unavailable` (prompt says "couldn't check it").
-3. **AgentTurn loop.** Claude answers using only the fetched memory and may call tools. Each turn is one Claude call. The state machine loops until done or the cap (5) is reached.
+3. **AgentTurn loop.** Claude answers using only the fetched memory and may call tools. **Lookup tools are limited to the routed memory types, enforced in code** (`actions/agent_turn.py`): a lookup outside the route is not run, returns "not consulted for this question", and is recorded in the audit log as `blocked`. Writes (save fact, create/complete task, store episode) follow the user's instruction and are not limited. Each turn is one Claude call. The state machine loops until done or the cap (5) is reached.
 4. **Guard.** If every needed memory missed and nothing was saved, a grounding check runs. Unsupported claims are replaced with an honest "No record yet…".
 5. **Audit.** One record per message: memory types and reason, hit/miss per type, every tool call with its memory type, turns, escalation, and guard result.
 
