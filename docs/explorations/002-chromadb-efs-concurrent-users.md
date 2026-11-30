@@ -1,6 +1,6 @@
 # Exploration: ChromaDB on EFS with many users at once
 
-> **Note:** the experiment code referenced below (`spike/efs-chroma/`) was moved out of this repository after Explore. It is preserved in git history: `git show 3242c2e:spike/efs-chroma/<file>`, or `git checkout 3242c2e -- spike` to restore it.
+> **Note:** the experiment's test scripts are in `docs/explorations/scripts/`. The rest of the experiment code (`spike/efs-chroma/`: CDK stack and Lambda) was removed from the tree after Explore and is preserved in git history: `git show 3242c2e:spike/efs-chroma/<file>`, or `git checkout 3242c2e -- spike` to restore it.
 
 ## Hypothesis Card
 
