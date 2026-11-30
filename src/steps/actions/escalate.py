@@ -15,9 +15,12 @@ def run(state: dict, deps) -> dict:
 
     partial = (state.get("answer") or "").strip()
     note = f" Here's what I have so far: {partial}" if partial else ""
-    blocked_note = f" I marked {len(blocked)} task(s) as blocked." if blocked else ""
+    steps = f"{turns} planning step" + ("" if turns == 1 else "s")
+    blocked_note = ""
+    if blocked:
+        blocked_note = " I marked 1 task as blocked." if len(blocked) == 1 else f" I marked {len(blocked)} tasks as blocked."
     state["answer"] = (
-        f"I'm stuck after {turns} planning steps and stopped to avoid guessing.{note}{blocked_note} "
+        f"I'm stuck after {steps} and stopped to avoid guessing.{note}{blocked_note} "
         "What would you like me to do next?"
     )
     state["escalated"] = True

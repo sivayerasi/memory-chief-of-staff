@@ -159,4 +159,5 @@ def test_lowered_turn_cap_escalates_after_one_turn(deps):
     deps.bedrock.turns = [tool_use("create_task", {"title": "Book hotel"}), end_turn("never reached")]
     out = run_chat({"user_id": "siva", "message": "Track: book hotel", "max_turns": 1}, deps)
     assert out["turns"] == 1 and out["escalated"] is True
+    assert "stuck after 1 planning step and" in out["reply"] and "marked 1 task as blocked" in out["reply"]
     assert deps.ddb.Table(deps.settings.tasks_table).scan()["Items"][0]["status"] == "blocked"
