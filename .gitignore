@@ -9,3 +9,4 @@ cdk.out/
 spike/**/.venv/
 spike/**/cdk.out/
 test-output/
+node_modules/

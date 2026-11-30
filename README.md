@@ -236,6 +236,7 @@ aws dynamodb query --table-name siva-cos-audit --key-condition-expression "user_
 
 | Command | What it checks |
 |---|---|
+| `cd tests/web && npm install && npm test` | 13 page tests (jsdom, no browser): switching user ids, late replies, safe rendering (no `innerHTML`), tags, Enter-to-send, stale task responses |
 | `.venv/bin/pytest` | **82 unit tests**, no AWS: routing, reconciliation (incl. **real ChromaDB** supersede/recall), guard, turn cap, memory miss/unavailable, throttling, sweep cap (incl. 5 racing claims → 1 winner), chaos token gating and rotation |
 | `scripts/run_gate2.sh` | Live Gate 2: conflict reconciliation (3 scenarios × 3 runs + unrelated fact) and follow-up cap (concurrent sweeps, window, total cap) |
 | `GATE2_TESTS=tests/integration/test_reliability.py scripts/run_gate2.sh` | Live Day-4 + cross-session resume transcript |
@@ -276,7 +277,7 @@ Live tests pace messages ~20 s apart because of the Bedrock quota (see [Known li
 | `infra/` | CDK app: `data.py`, `memory.py`, `orchestration.py`, `api.py`, `web.py`, `observability.py` |
 | `src/steps/` | Steps Lambda: `actions/` (one per state), `tools/`, `clients/`, `prompts/`, `reconcile.py`, `faults.py` (token-gated chaos), `metrics.py` (CloudWatch EMF), `runner.py` (local state-machine runner) |
 | `src/memory/` | Memory Lambda container (ChromaDB 1.5.9 on EFS) |
-| `web/index.html` | UI: user id, message, open-tasks panel, demo notice |
+| `web/index.html` | UI (single file): per-user chat view, tagged replies, open-tasks panel, demo notice |
 | `tests/unit/`, `tests/integration/` | Unit tests (moto, fake Claude, real ChromaDB); live tests |
 | `scripts/` | `run_gate2.sh` (live tests + evidence), `rotate_chaos_token.sh`, `export_state_machines.py` |
 | `docs/explorations/` | Explore spikes (ChromaDB on EFS; concurrency) |

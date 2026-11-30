@@ -3,121 +3,399 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Chief of Staff</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #222; }
-    .notice { background: #fff4d6; border: 1px solid #e5c76b; padding: .6rem .8rem; border-radius: 6px; }
-    .layout { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-top: 1rem; }
-    label { display: block; font-weight: 600; margin-top: .8rem; }
-    input, textarea { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; }
-    textarea { min-height: 5rem; }
-    button { margin-top: .8rem; padding: .5rem 1rem; font: inherit; cursor: pointer; }
-    #log .turn { border-bottom: 1px solid #eee; padding: .6rem 0; white-space: pre-wrap; }
-    .meta { color: #666; font-size: .85rem; }
-    .error { color: #b00020; }
-    aside { background: #f6f7f9; padding: 1rem; border-radius: 6px; }
-    aside li { margin-bottom: .4rem; }
+    :root {
+      --bg: #f4f6fb; --card: #ffffff; --text: #1d2433; --muted: #667085; --line: #e4e8f0;
+      --accent: #3b5bdb; --accent-text: #ffffff; --user-bg: #3b5bdb; --user-text: #ffffff;
+      --bot-bg: #eef1f8; --warn-bg: #fff6dd; --warn-line: #ecd08a; --err: #b42318; --err-bg: #fdecea;
+      --chip-bg: #e8ecf7; --ok: #067647; --ok-bg: #e3f6ec; --miss: #93370d; --miss-bg: #fdf0e1;
+      --bad: #b42318; --bad-bg: #fdecea; --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 16px rgba(16, 24, 40, .05);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1420; --card: #171d2c; --text: #e6e9f2; --muted: #98a2b8; --line: #2a3347;
+        --accent: #7c93ff; --accent-text: #0f1420; --user-bg: #4a63e0; --user-text: #ffffff;
+        --bot-bg: #202840; --warn-bg: #3a2f14; --warn-line: #7a6320; --err: #ff8a80; --err-bg: #3b1d1d;
+        --chip-bg: #263050; --ok: #6ee7a8; --ok-bg: #12352a; --miss: #f7b46b; --miss-bg: #3a2a14;
+        --bad: #ff8a80; --bad-bg: #3b1d1d; --shadow: none;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+           font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 40px; }
+    h1 { margin: 0; font-size: 1.6rem; letter-spacing: -.01em; }
+    h2 { margin: 0 0 .5rem; font-size: 1.05rem; }
+    .sub { margin: .25rem 0 1rem; color: var(--muted); }
+    .notice { background: var(--warn-bg); border: 1px solid var(--warn-line); padding: .55rem .8rem;
+              border-radius: 10px; font-size: .92rem; }
+    .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 16px; margin-top: 16px; }
+    @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+            padding: 16px; }
+    label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .25rem; }
+    input, textarea { width: 100%; font: inherit; color: var(--text); background: var(--card);
+                      border: 1px solid var(--line); border-radius: 10px; padding: .55rem .7rem; }
+    input:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px; }
+    input[aria-invalid="true"] { border-color: var(--err); }
+    textarea { min-height: 4.5rem; resize: vertical; }
+    .hint { color: var(--muted); font-size: .82rem; margin: .3rem 0 0; }
+    .field-error { color: var(--err); font-size: .85rem; min-height: 1.1em; margin: .25rem 0 0; }
+    #log { margin: 14px 0; height: min(52vh, 460px); overflow-y: auto; padding: 4px 2px; display: flex;
+           flex-direction: column; gap: 10px; }
+    .empty { margin: auto; text-align: center; color: var(--muted); max-width: 30rem; padding: 1rem; }
+    .msg { max-width: 88%; display: flex; flex-direction: column; gap: 4px; }
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.assistant, .msg.error, .msg.system { align-self: flex-start; }
+    .bubble { padding: .6rem .85rem; border-radius: 14px; overflow-wrap: anywhere; }
+    .user .bubble { background: var(--user-bg); color: var(--user-text); border-bottom-right-radius: 4px; }
+    .assistant .bubble { background: var(--bot-bg); border-bottom-left-radius: 4px; }
+    .error .bubble { background: var(--err-bg); color: var(--err); border-bottom-left-radius: 4px; }
+    .system .bubble { background: transparent; border: 1px dashed var(--line); color: var(--muted); font-size: .9rem; }
+    .bubble p { margin: 0 0 .5rem; } .bubble p:last-child, .bubble ul:last-child, .bubble ol:last-child { margin-bottom: 0; }
+    .bubble ul, .bubble ol { margin: 0 0 .5rem; padding-left: 1.25rem; }
+    .bubble code { background: rgba(127, 127, 127, .18); padding: .05rem .3rem; border-radius: 5px; font-size: .9em; }
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .chip { background: var(--chip-bg); color: var(--muted); font-size: .74rem; padding: .08rem .5rem;
+            border-radius: 999px; white-space: nowrap; }
+    .chip.hit { background: var(--ok-bg); color: var(--ok); }
+    .chip.miss { background: var(--miss-bg); color: var(--miss); }
+    .chip.unavailable, .chip.escalated { background: var(--bad-bg); color: var(--bad); }
+    .dots span { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 50%;
+                 background: var(--muted); animation: blink 1.2s infinite both; }
+    .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .dots span { animation: none; opacity: .6; } }
+    .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .example { font: inherit; font-size: .82rem; cursor: pointer; background: var(--chip-bg); color: var(--text);
+               border: 1px solid transparent; border-radius: 999px; padding: .2rem .7rem; }
+    .example:hover { border-color: var(--accent); }
+    .composer { display: flex; gap: 8px; align-items: flex-end; }
+    .composer textarea { flex: 1; }
+    #send { font: inherit; font-weight: 600; cursor: pointer; background: var(--accent); color: var(--accent-text);
+            border: 0; border-radius: 10px; padding: .6rem 1.1rem; }
+    #send:disabled { opacity: .5; cursor: not-allowed; }
+    #tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    #tasks li { border: 1px solid var(--line); border-radius: 10px; padding: .5rem .65rem; }
+    .task-title { font-weight: 600; }
+    .task-meta { display: flex; gap: 6px; align-items: center; margin-top: 2px; color: var(--muted); font-size: .8rem; }
+    .badge { border-radius: 999px; padding: .04rem .5rem; font-size: .72rem; font-weight: 600;
+             background: var(--ok-bg); color: var(--ok); }
+    .badge.blocked { background: var(--bad-bg); color: var(--bad); }
+    #tasks .muted { border-style: dashed; color: var(--muted); font-size: .9rem; }
+    #tasks .failed { color: var(--err); }
+    details { margin-top: 14px; font-size: .86rem; color: var(--muted); }
+    summary { cursor: pointer; font-weight: 600; }
+    details dl { margin: .5rem 0 0; } details dt { font-weight: 600; color: var(--text); margin-top: .35rem; }
+    details dd { margin: 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   </style>
 </head>
 <body>
-  <h1>Chief of Staff</h1>
-  <p class="notice">Demo only. Don't enter real personal or sensitive information.</p>
+  <div class="wrap">
+    <header>
+      <h1>Chief of Staff</h1>
+      <p class="sub">An assistant that remembers your facts, tasks and what worked before, and follows up without nagging.</p>
+      <p class="notice"><strong>Demo only.</strong> Don't enter real personal or sensitive information.</p>
+    </header>
 
-  <div class="layout">
-    <main>
-      <form id="chat">
+    <div class="layout">
+      <main class="card" aria-label="Chat">
         <label for="user">User id</label>
-        <input id="user" required maxlength="64" pattern="[A-Za-z0-9_.@\-]{1,64}" placeholder="siva">
-        <label for="msg">Message or task</label>
-        <textarea id="msg" required maxlength="2000" placeholder="Plan my Delhi trip and remind me to book the hotel"></textarea>
-        <button type="submit" id="send">Send</button>
-      </form>
-      <div id="log"></div>
-    </main>
-    <aside>
-      <h2>Open tasks</h2>
-      <ul id="tasks"><li class="meta">Enter a user id to see tasks.</li></ul>
-    </aside>
+        <input id="user" maxlength="64" autocomplete="off" spellcheck="false" placeholder="e.g. siva"
+               aria-describedby="user-hint user-error">
+        <p class="hint" id="user-hint">Each user id has its own memory. Use a different id for a fresh start.</p>
+        <p class="field-error" id="user-error" role="alert"></p>
+
+        <div id="log" role="log" aria-live="polite" aria-label="Conversation"></div>
+
+        <div class="examples" id="examples" aria-label="Example messages"></div>
+        <form id="chat" class="composer">
+          <div style="flex:1">
+            <label for="msg" class="sr-only">Message or task</label>
+            <textarea id="msg" maxlength="2000" required
+                      placeholder="Ask something, or tell me a fact or a task. Enter to send, Shift+Enter for a new line."></textarea>
+          </div>
+          <button type="submit" id="send">Send</button>
+        </form>
+      </main>
+
+      <aside class="card" aria-label="Open tasks">
+        <h2>Open tasks</h2>
+        <ul id="tasks"></ul>
+        <details>
+          <summary>What do the tags mean?</summary>
+          <dl>
+            <dt>long_term</dt><dd>Facts and preferences you told me.</dd>
+            <dt>episodic</dt><dd>What worked or didn't last time.</dd>
+            <dt>tasks</dt><dd>Your open to-dos.</dd>
+            <dt>short_term</dt><dd>Your recent conversation.</dd>
+            <dt>hit / miss</dt><dd>Found something / "no record yet".</dd>
+          </dl>
+        </details>
+        <p class="hint">Tasks due today or earlier get a follow-up email: at most one a day, three in total.</p>
+      </aside>
+    </div>
   </div>
 
   <script>
+    "use strict";
     const $ = (id) => document.getElementById(id);
+    const USER_RE = /^[A-Za-z0-9_.@-]{1,64}$/;
+    const EXAMPLES = [
+      "Ravi's office is in Pune.",
+      "Ravi moved to Mumbai.",
+      "Where is Ravi based?",
+      "Track: book the flight and the hotel for my Delhi trip, due 2026-12-10.",
+      "What's still pending?",
+    ];
+    const MEMORY_HELP = {
+      short_term: "Your recent conversation", long_term: "Facts and preferences",
+      episodic: "What worked or not last time", tasks: "Your open tasks",
+    };
 
-    function addTurn(who, text, meta, isError) {
-      const div = document.createElement("div");
-      div.className = "turn" + (isError ? " error" : "");
-      const strong = document.createElement("strong");
-      strong.textContent = who + ": ";
-      div.appendChild(strong);
-      div.appendChild(document.createTextNode(text));
-      if (meta) {
-        const m = document.createElement("div");
-        m.className = "meta";
-        m.textContent = meta;
-        div.appendChild(m);
+    // Conversations shown on this page, per user id. Server memory is separate and not affected by this.
+    const chats = new Map();
+    const pending = new Set();
+    let active = "";
+    let taskSeq = 0;
+
+    // ---------- safe text rendering (DOM nodes only, so reply text can never run as code) ----------
+    function inline(parent, text) {
+      for (const part of text.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) {
+        if (!part) continue;
+        let el = null;
+        if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+          el = document.createElement("strong"); el.textContent = part.slice(2, -2);
+        } else if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+          el = document.createElement("code"); el.textContent = part.slice(1, -1);
+        }
+        parent.appendChild(el || document.createTextNode(part));
       }
-      $("log").prepend(div);
+    }
+
+    function renderText(text) {
+      const frag = document.createDocumentFragment();
+      let list = null, para = null;
+      const closeAll = () => { list = null; para = null; };
+      for (const line of String(text).split("\n")) {
+        const bullet = line.match(/^\s*[-*\u2022]\s+(.*)$/);
+        const number = line.match(/^\s*\d+[.)]\s+(.*)$/);
+        if (bullet || number) {
+          const kind = bullet ? "UL" : "OL";
+          if (!list || list.tagName !== kind) {
+            para = null; list = document.createElement(kind.toLowerCase()); frag.appendChild(list);
+          }
+          const li = document.createElement("li"); inline(li, (bullet || number)[1]); list.appendChild(li);
+        } else if (!line.trim()) {
+          closeAll();
+        } else {
+          list = null;
+          if (!para) { para = document.createElement("p"); frag.appendChild(para); }
+          else para.appendChild(document.createElement("br"));
+          inline(para, line);
+        }
+      }
+      return frag;
+    }
+
+    // ---------- chat rendering ----------
+    function chip(text, cls, title) {
+      const c = document.createElement("span");
+      c.className = "chip" + (cls ? " " + cls : "");
+      c.textContent = text;
+      if (title) c.title = title;
+      return c;
+    }
+
+    function bubble(msg) {
+      const wrap = document.createElement("div");
+      wrap.className = "msg " + msg.role;
+      const b = document.createElement("div");
+      b.className = "bubble";
+      if (msg.pending) {
+        b.setAttribute("aria-label", "Assistant is thinking");
+        const dots = document.createElement("span");
+        dots.className = "dots";
+        for (let i = 0; i < 3; i++) dots.appendChild(document.createElement("span"));
+        b.appendChild(dots);
+      } else {
+        b.appendChild(renderText(msg.text));
+      }
+      wrap.appendChild(b);
+      if (msg.tags && msg.tags.length) {
+        const tags = document.createElement("div");
+        tags.className = "tags";
+        for (const t of msg.tags) tags.appendChild(chip(t.text, t.cls, t.title));
+        wrap.appendChild(tags);
+      }
+      return wrap;
+    }
+
+    function emptyState() {
+      const div = document.createElement("div");
+      div.className = "empty";
+      const p = document.createElement("p");
+      p.textContent = active
+        ? "No messages for \u201c" + active + "\u201d on this page yet. Anything this user told me earlier is still remembered."
+        : "Enter a user id above to start. Each id has its own memory.";
+      div.appendChild(p);
+      return div;
+    }
+
+    function render() {
+      const log = $("log");
+      log.replaceChildren();
+      const msgs = active ? (chats.get(active) || []) : [];
+      if (!msgs.length) { log.appendChild(emptyState()); }
+      for (const m of msgs) log.appendChild(bubble(m));
+      log.scrollTop = log.scrollHeight;
+      $("send").disabled = !active || pending.has(active);
+    }
+
+    function addMessage(user, msg) {
+      if (!chats.has(user)) chats.set(user, []);
+      chats.get(user).push(msg);
+      if (user === active) render();
+      return msg;
+    }
+
+    // ---------- tasks panel ----------
+    function taskItem(t) {
+      const li = document.createElement("li");
+      const title = document.createElement("div");
+      title.className = "task-title";
+      title.textContent = t.title || t.task_id;
+      const meta = document.createElement("div");
+      meta.className = "task-meta";
+      const badge = document.createElement("span");
+      badge.className = "badge" + (t.status === "blocked" ? " blocked" : "");
+      badge.textContent = t.status;
+      meta.appendChild(badge);
+      if (t.due_at) meta.appendChild(document.createTextNode("due " + t.due_at));
+      li.append(title, meta);
+      return li;
+    }
+
+    function taskNote(text, cls) {
+      const li = document.createElement("li");
+      li.className = cls;
+      li.textContent = text;
+      return li;
     }
 
     async function loadTasks() {
-      const user = $("user").value.trim();
       const list = $("tasks");
-      if (!user) return;
+      const mine = ++taskSeq;
+      if (!active) { list.replaceChildren(taskNote("Enter a user id to see tasks.", "muted")); return; }
       try {
-        const resp = await fetch("/api/tasks?user_id=" + encodeURIComponent(user));
+        const resp = await fetch("/api/tasks?user_id=" + encodeURIComponent(active));
         const data = await resp.json();
-        list.replaceChildren();
+        if (mine !== taskSeq) return; // user changed while loading
         if (!resp.ok) throw new Error(data.error || resp.statusText);
-        if (!data.tasks.length) {
-          const li = document.createElement("li");
-          li.className = "meta";
-          li.textContent = "No open tasks.";
-          list.appendChild(li);
-        }
-        for (const t of data.tasks) {
-          const li = document.createElement("li");
-          li.textContent = `${t.title || t.task_id} [${t.status}]` + (t.due_at ? ` due ${t.due_at}` : "");
-          list.appendChild(li);
-        }
+        list.replaceChildren(...(data.tasks.length ? data.tasks.map(taskItem) : [taskNote("No open tasks.", "muted")]));
       } catch (err) {
-        list.replaceChildren();
-        const li = document.createElement("li");
-        li.className = "error";
-        li.textContent = "Couldn't load tasks: " + err.message;
-        list.appendChild(li);
+        if (mine !== taskSeq) return;
+        list.replaceChildren(taskNote("Couldn't load tasks: " + err.message, "failed"));
       }
+    }
+
+    // ---------- user switching ----------
+    function readUser() {
+      const value = $("user").value.trim();
+      const ok = !value || USER_RE.test(value);
+      $("user").setAttribute("aria-invalid", ok ? "false" : "true");
+      $("user-error").textContent = ok ? ""
+        : "Use 1\u201364 letters, digits, and . _ @ - (no spaces).";
+      return ok && value ? value : "";
+    }
+
+    function switchUser() {
+      const user = readUser();
+      if (user === active) return;
+      active = user;
+      render();
+      loadTasks();
+    }
+
+    // ---------- sending ----------
+    async function ask(user, message) {
+      const resp = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ user_id: user, message }),
+      });
+      if (resp.status === 429) throw new Error("Too many requests. Wait a few seconds and try again.");
+      let data = null;
+      try { data = await resp.json(); } catch (_) { /* not JSON */ }
+      if (!resp.ok || !data) throw new Error("The server had a problem (" + resp.status + "). Please try again.");
+      // Step Functions sync execution: {status, output: "<json string>"}
+      if (data.status !== "SUCCEEDED") throw new Error("The assistant couldn't finish this request. Please try again.");
+      return JSON.parse(data.output);
+    }
+
+    function tagsFor(out) {
+      const tags = [];
+      for (const type of out.memory_used || []) {
+        const status = (out.memory_status || {})[type];
+        tags.push({ text: type + (status ? " \u00b7 " + status : ""), cls: status || "",
+                    title: MEMORY_HELP[type] || type });
+      }
+      for (const tool of out.tools_called || []) tags.push({ text: tool, cls: "", title: "Action taken" });
+      if (out.escalated) tags.push({ text: "escalated", cls: "escalated", title: "Stopped to ask you what to do" });
+      return tags;
     }
 
     $("chat").addEventListener("submit", async (event) => {
       event.preventDefault();
-      const user = $("user").value.trim();
+      const user = readUser();
+      if (!user) { $("user-error").textContent = $("user-error").textContent || "Enter a user id first."; $("user").focus(); return; }
+      switchUser();
       const message = $("msg").value.trim();
-      if (!user || !message) return;
-      addTurn("You", message);
-      $("send").disabled = true;
+      if (!message || pending.has(user)) return;
+
+      $("msg").value = "";
+      addMessage(user, { role: "user", text: message });
+      const reply = addMessage(user, { role: "assistant", pending: true });
+      pending.add(user);
+      render();
       try {
-        const resp = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ user_id: user, message }),
-        });
-        const data = await resp.json();
-        // Step Functions sync execution: {status, output: "<json string>"}
-        if (data.status !== "SUCCEEDED") throw new Error(data.error || data.cause || data.status || "request failed");
-        const out = JSON.parse(data.output);
-        const meta = out.memory_used ? `memory: ${out.memory_used.join(", ")} · turns: ${out.turns}`
-          + (out.escalated ? " · escalated" : "") : "";
-        addTurn("Assistant", out.reply, meta, out.degraded || out.invalid);
-        $("msg").value = "";
+        const out = await ask(user, message);
+        Object.assign(reply, { pending: false, text: out.reply, tags: tagsFor(out) });
+        if (out.degraded || out.invalid) reply.role = "error";
       } catch (err) {
-        addTurn("Error", err.message, "", true);
+        Object.assign(reply, { pending: false, role: "error", text: err.message });
       } finally {
-        $("send").disabled = false;
-        loadTasks();
+        pending.delete(user);
+        if (user === active) { render(); loadTasks(); }
       }
     });
 
-    $("user").addEventListener("change", loadTasks);
+    $("msg").addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        if (typeof $("chat").requestSubmit === "function") $("chat").requestSubmit(); else $("send").click();
+      }
+    });
+
+    $("user").addEventListener("input", readUser);
+    $("user").addEventListener("change", switchUser);
+    $("user").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") { event.preventDefault(); switchUser(); $("msg").focus(); }
+    });
+
+    for (const text of EXAMPLES) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "example"; b.textContent = text;
+      b.addEventListener("click", () => { $("msg").value = text; $("msg").focus(); });
+      $("examples").appendChild(b);
+    }
+
+    render();
+    loadTasks();
   </script>
 </body>
 </html>
