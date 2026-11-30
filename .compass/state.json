@@ -170,12 +170,12 @@
       "started_at": "2026-11-29T13:59:11Z",
       "scaffold_generated": true,
       "scaffold_archetype": "backend+agent (serverless, CDK Python)",
-      "current_step": 4,
+      "current_step": 5,
       "steps": {
         "1": "done: walking skeleton deployed and verified",
         "2": "done: memory+routing deployed, live check passed",
-        "3": "done (conflict half): Gate 2 conflict tests 10/10 live, 3 repeats; cap tests stubbed for step 4",
-        "4": "followup sweep",
+        "3": "done: Gate 2 conflict 10/10 + cap 3/3 live",
+        "4": "done: follow-up sweep live, cap proven",
         "5": "reliability evidence",
         "6": "readme+fresh deploy",
         "7": "stretch"
