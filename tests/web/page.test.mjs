@@ -194,9 +194,9 @@ test("tasks panel follows the active user and ignores stale responses", async ()
   assert.ok(p.document.querySelector(".badge.blocked"));
 });
 
-test("example prompts fill the message box", async () => {
+
+test("there are no example prompt suggestions on the page", async () => {
   const p = await load();
-  const first = p.document.querySelector(".example");
-  first.click();
-  assert.equal(p.$("msg").value, first.textContent);
+  assert.equal(p.document.querySelectorAll(".example, .examples").length, 0);
+  assert.doesNotMatch(p.document.body.textContent, /Where is Ravi based\?/);
 });

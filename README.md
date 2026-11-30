@@ -236,7 +236,7 @@ aws dynamodb query --table-name siva-cos-audit --key-condition-expression "user_
 
 | Command | What it checks |
 |---|---|
-| `cd tests/web && npm install && npm test` | 13 page tests (jsdom, no browser): switching user ids, late replies, safe rendering (no `innerHTML`), tags, Enter-to-send, stale task responses |
+| `cd tests/web && npm install && npm test` | 13 page tests (jsdom, no browser): switching user ids, late replies, safe rendering (no `innerHTML`), tags, Enter-to-send, stale task responses, no example suggestions |
 | `.venv/bin/pytest` | **82 unit tests**, no AWS: routing, reconciliation (incl. **real ChromaDB** supersede/recall), guard, turn cap, memory miss/unavailable, throttling, sweep cap (incl. 5 racing claims → 1 winner), chaos token gating and rotation |
 | `scripts/run_gate2.sh` | Live Gate 2: conflict reconciliation (3 scenarios × 3 runs + unrelated fact) and follow-up cap (concurrent sweeps, window, total cap) |
 | `GATE2_TESTS=tests/integration/test_reliability.py scripts/run_gate2.sh` | Live Day-4 + cross-session resume transcript |
