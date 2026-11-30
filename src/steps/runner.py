@@ -19,3 +19,12 @@ def run_chat(payload: dict, deps) -> dict:
     state = ACTIONS["guard"](state, deps)
     state = ACTIONS["audit"](state, deps)
     return ACTIONS["reply"](state, deps)
+
+
+def run_sweep(payload: dict, deps) -> dict:
+    """Same order as the sweep state machine: list -> claim each -> group -> send each -> audit."""
+    state = ACTIONS["list_due_tasks"](dict(payload), deps)
+    state["claims"] = [ACTIONS["claim_task"](task, deps) for task in state["tasks"]]
+    state = ACTIONS["group_by_user"](state, deps)
+    state["sent"] = [ACTIONS["send_digest"](digest, deps) for digest in state["digests"]]
+    return ACTIONS["audit_sweep"](state, deps)

@@ -18,8 +18,11 @@ fi
 
 CHIEF_URL="$(aws cloudformation describe-stacks --stack-name SivaCosChiefOfStaff \
   --query "Stacks[0].Outputs[?OutputKey=='AppUrl'].OutputValue" --output text)"
-export CHIEF_URL
+SWEEP_ARN="$(aws cloudformation describe-stacks --stack-name SivaCosChiefOfStaff \
+  --query "Stacks[0].Outputs[?OutputKey=='SweepStateMachineArn'].OutputValue" --output text)"
+export CHIEF_URL SWEEP_ARN
 echo "Testing $CHIEF_URL (account $account)"
 
-.venv/bin/pytest tests/integration/test_gate2_conflict.py tests/integration/test_gate2_followup_cap.py \
+# shellcheck disable=SC2086 # word-splitting of the test list is intended
+.venv/bin/pytest ${GATE2_TESTS:-tests/integration/test_gate2_conflict.py tests/integration/test_gate2_followup_cap.py} \
   -v -s -rs "$@"
