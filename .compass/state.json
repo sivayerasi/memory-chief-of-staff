@@ -194,7 +194,13 @@
         "chaos": "done",
         "cloudwatch": "done (alarm email must be confirmed)",
         "load_5_users": "blocked: Bedrock Sonnet 4.6 quota 10 req/min"
-      }
+      },
+      "pending_for_user_evening": [
+        "Fresh-deploy rehearsal: cdk destroy + cdk deploy from scratch, retest, record timing in README (needs AWS login + Docker; wipes test data)",
+        "Optional: 'remind N days before due' for follow-ups (ADR-004 change)",
+        "Skipped on purpose: Claude quota request / 5-user load test (+2)"
+      ],
+      "next_step_on_return": "Ask the user: ready to run the fresh-deploy rehearsal now? Remind them to run 'aws sso login --profile infinitra-build' and open Docker Desktop first."
     }
   }
 }
