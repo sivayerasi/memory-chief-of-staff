@@ -186,9 +186,9 @@
         "at": "2026-11-29T15:11:03Z"
       },
       "deferred": [
-        "fresh-deploy rehearsal (cdk destroy + cdk deploy) before submission",
-        "push to GitHub"
-      ]
+        "fresh-deploy rehearsal (cdk destroy + cdk deploy) before submission"
+      ],
+      "github": "https://github.com/sivayerasi/memory-chief-of-staff (public)"
     }
   }
 }
