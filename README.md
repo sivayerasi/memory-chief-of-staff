@@ -181,7 +181,14 @@ A 5-user load test needs a higher Claude quota than the account's 10 requests/mi
 - SES: the sender/recipient `sivayerasi2@gmail.com` verified (account is in the SES sandbox)
 - CDK bootstrapped in the account/region (already done: `CDKToolkit`)
 
-### Steps
+### Easiest: the deploy script
+
+```bash
+scripts/deploy.sh            # checks Docker, AWS login and account, asks for "yes", deploys (retries image-upload timeouts), prints the website link
+scripts/deploy.sh --smoke    # same, then runs the smoke tests against the new site
+```
+
+### Or step by step
 
 ```bash
 python3 -m venv .venv
@@ -202,7 +209,7 @@ cdk deploy SivaCosChiefOfStaff
 - Fresh deploy time: see [Tests and evidence](#10-tests-and-evidence). The 1.7 GB memory image is cached in ECR after the first push.
 - Keep the Mac awake during long deploys (`caffeinate -i cdk deploy …`); sleep interrupts the image upload.
 
-**Tear down:** `cdk destroy SivaCosChiefOfStaff` deletes everything, including all data (~20 min, because VPC Lambda network interfaces release slowly).
+**Tear down:** `scripts/destroy.sh` (asks you to type the stack name, then verifies nothing is left), or `cdk destroy SivaCosChiefOfStaff`. Either deletes everything, including all data (~20 min, because VPC Lambda network interfaces release slowly).
 
 ---
 
@@ -281,7 +288,7 @@ Live tests pace messages ~20 s apart because of the Bedrock quota (see [Known li
 | `src/memory/` | Memory Lambda container (ChromaDB 1.5.9 on EFS) |
 | `web/index.html` | UI (single file): per-user chat view, tagged replies, open-tasks panel, demo notice |
 | `tests/unit/`, `tests/integration/` | Unit tests (moto, fake Claude, real ChromaDB); live tests |
-| `scripts/` | `run_gate2.sh` (live tests + evidence), `rotate_chaos_token.sh`, `export_state_machines.py` |
+| `scripts/` | `deploy.sh`, `destroy.sh` (safe deploy / teardown), `run_gate2.sh` (live tests + evidence), `rotate_chaos_token.sh`, `export_state_machines.py` |
 | `docs/explorations/` | Explore spikes (ChromaDB on EFS; concurrency) |
 | `docs/workflow.md` | Chat and follow-up workflows, step by step (inputs, process, outputs, decisions, errors) |
 | `docs/decisions/` | Brief, compliance, NFRs, risks, backlog, agent spec, ADRs |
