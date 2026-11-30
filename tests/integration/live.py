@@ -27,7 +27,7 @@ def new_user(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex[:6]}"
 
 
-def chat(user_id: str, message: str) -> dict:
+def chat(user_id: str, message: str, **extra) -> dict:
     wait = _last_sent[0] + PACE_SECONDS - time.monotonic()
     if wait > 0:
         time.sleep(wait)
@@ -35,7 +35,7 @@ def chat(user_id: str, message: str) -> dict:
     started = time.perf_counter()
     req = urllib.request.Request(
         URL + "/api/chat",
-        data=json.dumps({"user_id": user_id, "message": message}).encode(),
+        data=json.dumps({"user_id": user_id, "message": message, **extra}).encode(),
         headers={"content-type": "application/json"},
         method="POST",
     )

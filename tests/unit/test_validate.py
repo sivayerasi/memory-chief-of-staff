@@ -42,3 +42,12 @@ def test_faults_accepted_in_test_mode(deps):
     deps.settings = dataclasses.replace(deps.settings, test_mode=True)
     state = validate.run({"user_id": "siva", "message": "hi", "faults": ["route", "bogus"]}, deps)
     assert state["faults"] == ["route"]
+
+
+@pytest.mark.parametrize("requested, expected", [(None, 5), (1, 1), (3, 3), (5, 5), (50, 5), (0, 5), (-1, 5),
+                                                 ("1", 5), (True, 5)])
+def test_request_can_only_lower_turn_cap(deps, requested, expected):
+    payload = {"user_id": "siva", "message": "hi"}
+    if requested is not None:
+        payload["max_turns"] = requested
+    assert validate.run(payload, deps)["max_turns"] == expected

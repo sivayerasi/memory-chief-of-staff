@@ -152,3 +152,11 @@ def test_user_id_comes_from_request_not_model(deps):
     chat(deps, "pending?", ["tasks"], tool_use("list_open_tasks", {"user_id": "other"}), end_turn("None."))
     tool_result = deps.bedrock.last_messages[2]["content"][0]["toolResult"]["content"][0]["text"]
     assert "Other's task" not in tool_result
+
+
+def test_lowered_turn_cap_escalates_after_one_turn(deps):
+    deps.bedrock.route = {"memory": ["tasks"], "reason": "t"}
+    deps.bedrock.turns = [tool_use("create_task", {"title": "Book hotel"}), end_turn("never reached")]
+    out = run_chat({"user_id": "siva", "message": "Track: book hotel", "max_turns": 1}, deps)
+    assert out["turns"] == 1 and out["escalated"] is True
+    assert deps.ddb.Table(deps.settings.tasks_table).scan()["Items"][0]["status"] == "blocked"

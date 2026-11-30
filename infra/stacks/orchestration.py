@@ -162,7 +162,7 @@ class Orchestration(Construct):
         loop = (
             sfn.Choice(self, "DoneOrTurnCap")
             .when(sfn.Condition.boolean_equals("$.done", True), guard)
-            .when(sfn.Condition.number_greater_than_equals("$.turns", MAX_TURNS), escalate)
+            .when(sfn.Condition.number_greater_than_equals_json_path("$.turns", "$.max_turns"), escalate)
             .otherwise(agent_turn)
         )
         validate.next(route)

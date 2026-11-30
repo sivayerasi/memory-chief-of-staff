@@ -32,6 +32,12 @@ def run(state: dict, deps) -> dict:
     if deps.settings.test_mode:
         faults = [f for f in state.get("faults") or [] if f in KNOWN_FAULTS | KNOWN_TOOL_FAULTS]
 
+    # A request may LOWER its own planning-turn cap (1..MAX_TURNS), never raise it.
+    max_turns = deps.settings.max_turns
+    requested = state.get("max_turns")
+    if isinstance(requested, int) and not isinstance(requested, bool) and 1 <= requested < max_turns:
+        max_turns = requested
+
     return {
         "request_id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -40,6 +46,7 @@ def run(state: dict, deps) -> dict:
         # The API waits 30 s; stop starting Claude retries after ~25 s so we can still reply.
         "deadline_ms": int(time.time() * 1000) + REQUEST_BUDGET_MS,
         "turns": 0,
+        "max_turns": max_turns,
         "done": False,
         "escalated": False,
         "tools_called": [],

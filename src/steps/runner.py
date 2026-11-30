@@ -13,7 +13,7 @@ def run_chat(payload: dict, deps) -> dict:
         state = ACTIONS["agent_turn"](state, deps)
         if state.get("done"):
             break
-        if int(state.get("turns", 0)) >= deps.settings.max_turns:
+        if int(state.get("turns", 0)) >= int(state.get("max_turns", deps.settings.max_turns)):
             state = ACTIONS["escalate"](state, deps)
             break
     state = ACTIONS["guard"](state, deps)
