@@ -66,6 +66,8 @@ EventBridge (hourly) ─► Step Functions Standard (sweep)                     
 | IAM | Least-privilege roles; Bedrock access without keys |
 | CDK | One-command deploy of everything above |
 
+**Step-by-step workflow** (diagrams, plus inputs, process, outputs, decisions and errors for every step): [`docs/workflow.md`](docs/workflow.md).
+
 **Why ChromaDB runs this way.** Lambda's disk is wiped when a worker stops, so ChromaDB's files live on EFS. Explore showed that many Lambda copies writing to the same ChromaDB on EFS deadlock (0/15 facts saved), while one copy at a time saved 30/30 with 10 users. So the memory Lambda has reserved concurrency 1, and callers retry with backoff. The memory Lambda sits in an isolated VPC (EFS needs a VPC). The main Lambda stays outside it, so no NAT Gateway (~$33/month) is needed. See `docs/explorations/explore.md`.
 
 ---
@@ -281,6 +283,7 @@ Live tests pace messages ~20 s apart because of the Bedrock quota (see [Known li
 | `tests/unit/`, `tests/integration/` | Unit tests (moto, fake Claude, real ChromaDB); live tests |
 | `scripts/` | `run_gate2.sh` (live tests + evidence), `rotate_chaos_token.sh`, `export_state_machines.py` |
 | `docs/explorations/` | Explore spikes (ChromaDB on EFS; concurrency) |
+| `docs/workflow.md` | Chat and follow-up workflows, step by step (inputs, process, outputs, decisions, errors) |
 | `docs/decisions/` | Brief, compliance, NFRs, risks, backlog, agent spec, ADRs |
 | `docs/explorations/scripts/` | The 3 Explore test scripts that produced the ChromaDB numbers. The rest of the experiment (CDK stack, Lambda) was removed from the tree and is in git history: `git show 3242c2e:spike/efs-chroma/stack.py` |
 
