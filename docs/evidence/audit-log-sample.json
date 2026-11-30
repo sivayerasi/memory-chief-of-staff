@@ -1,0 +1,547 @@
+{
+  "about": "Real audit-log records from the deployed stack (DynamoDB table siva-cos-audit). One row per chat message or follow-up decision. Test users only; email addresses are masked.",
+  "exported_at": "2026-11-30T11:58:23+00:00",
+  "examples": [
+    {
+      "title": "Memory type consulted per question, and the tools used (multi-day task resumed across sessions)",
+      "user_id": "resume-108d34",
+      "records": [
+        {
+          "memory_hits": {
+            "long_term": 0,
+            "tasks": 0
+          },
+          "created_at": "2026-11-30T11:35:09.166+00:00",
+          "route_fallback": false,
+          "message": "I'm planning a Delhi trip for December 10-12. Please track three tasks for me: book the flight, book a hotel near Connaught Place, and confirm the meeting with Ravi.",
+          "escalated": false,
+          "blocked_tasks": [],
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            },
+            {
+              "memory": "tasks",
+              "ok": true,
+              "tool": "create_task"
+            },
+            {
+              "memory": "tasks",
+              "ok": true,
+              "tool": "create_task"
+            },
+            {
+              "memory": "tasks",
+              "ok": true,
+              "tool": "create_task"
+            }
+          ],
+          "faults": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          },
+          "user_id": "resume-108d34",
+          "memory_status": {
+            "long_term": "miss",
+            "tasks": "miss"
+          },
+          "kind": "chat",
+          "request_id": "e91d358e-58e6-41ab-8bbe-ed4b15dedacd",
+          "turns": 2,
+          "route_reason": "The user wants to save new trip details and preferences (long_term) and create three new pending tasks for the Delhi trip (tasks).",
+          "memory_types": [
+            "long_term",
+            "tasks"
+          ]
+        },
+        {
+          "memory_hits": {
+            "episodic": 0,
+            "tasks": 3
+          },
+          "created_at": "2026-11-30T11:35:25.835+00:00",
+          "route_fallback": false,
+          "message": "I booked the flight on IndiGo, it went smoothly. Please mark that done.",
+          "escalated": false,
+          "blocked_tasks": [],
+          "faults": [],
+          "tools_called": [
+            {
+              "memory": "tasks",
+              "ok": true,
+              "tool": "complete_task"
+            },
+            {
+              "memory": "episodic",
+              "ok": true,
+              "tool": "store_episode"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          },
+          "user_id": "resume-108d34",
+          "memory_status": {
+            "episodic": "miss",
+            "tasks": "hit"
+          },
+          "kind": "chat",
+          "request_id": "e03ec7eb-be17-4b8a-9005-0ea313fd3082",
+          "turns": 2,
+          "route_reason": "The user wants to mark a flight booking task as done (tasks needed to find and close it), and the outcome of the booking should be recorded as a past event (episodic memory).",
+          "memory_types": [
+            "tasks",
+            "episodic"
+          ]
+        },
+        {
+          "memory_hits": {
+            "episodic": 1,
+            "long_term": 1,
+            "tasks": 2
+          },
+          "created_at": "2026-11-30T11:35:45.486+00:00",
+          "route_fallback": false,
+          "message": "What's still pending for my Delhi trip?",
+          "escalated": false,
+          "blocked_tasks": [],
+          "faults": [],
+          "tools_called": [],
+          "user_id": "resume-108d34",
+          "guard": {
+            "checked": false,
+            "replaced": false
+          },
+          "memory_status": {
+            "episodic": "hit",
+            "long_term": "hit",
+            "tasks": "hit"
+          },
+          "kind": "chat",
+          "request_id": "c64a4292-6fee-4b6d-8ed1-9431547793ba",
+          "turns": 1,
+          "route_reason": "The user is asking about pending items for their Delhi trip, which requires checking open tasks, any stored preferences or trip details in long-term memory, and past actions or outcomes related to the trip in episodic memory.",
+          "memory_types": [
+            "tasks",
+            "long_term",
+            "episodic"
+          ]
+        },
+        {
+          "memory_hits": {
+            "episodic": 1,
+            "long_term": 1,
+            "tasks": 2
+          },
+          "created_at": "2026-11-30T11:36:06.464+00:00",
+          "route_fallback": false,
+          "message": "Let's continue the Delhi plan. What should I do next?",
+          "escalated": false,
+          "blocked_tasks": [],
+          "faults": [],
+          "tools_called": [],
+          "user_id": "resume-108d34",
+          "guard": {
+            "checked": false,
+            "replaced": false
+          },
+          "memory_status": {
+            "episodic": "hit",
+            "long_term": "hit",
+            "tasks": "hit"
+          },
+          "kind": "chat",
+          "request_id": "70dd9225-c4fd-496f-942c-a023a50896fa",
+          "turns": 1,
+          "route_reason": "The user wants to continue the Delhi trip plan, so we need the tasks list for pending items, episodic memory for what has already been done or decided, and long-term memory for any saved preferences or details about the trip.",
+          "memory_types": [
+            "tasks",
+            "episodic",
+            "long_term"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Fresher fact wins: save, update, then recall (long_term memory, hit)",
+      "user_id": "g2-location_sam-e4538c",
+      "records": [
+        {
+          "memory_hits": {
+            "long_term": 0
+          },
+          "created_at": "2026-11-30T11:24:45.127+00:00",
+          "route_fallback": false,
+          "message": "Ravi's office is in Pune.",
+          "escalated": false,
+          "blocked_tasks": [],
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "faults": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          },
+          "user_id": "g2-location_sam-e4538c",
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "kind": "chat",
+          "request_id": "c45503f0-ed5c-4918-bbbb-6cb376b6e5fd",
+          "turns": 2,
+          "route_reason": "The user is stating a new durable fact about Ravi's office location that should be saved to long-term memory.",
+          "memory_types": [
+            "long_term"
+          ]
+        },
+        {
+          "memory_hits": {
+            "long_term": 1
+          },
+          "created_at": "2026-11-30T11:25:12.386+00:00",
+          "route_fallback": false,
+          "message": "Update: Ravi moved to Mumbai.",
+          "escalated": false,
+          "blocked_tasks": [],
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            }
+          ],
+          "faults": [],
+          "user_id": "g2-location_sam-e4538c",
+          "guard": {
+            "checked": false,
+            "replaced": false
+          },
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "kind": "chat",
+          "request_id": "c39b7c7b-1200-4cca-b5b6-f41403f94920",
+          "turns": 2,
+          "route_reason": "The user is stating a new durable fact about Ravi's location that needs to be saved to long-term memory.",
+          "memory_types": [
+            "long_term"
+          ]
+        },
+        {
+          "memory_hits": {
+            "long_term": 1
+          },
+          "created_at": "2026-11-30T11:25:22.872+00:00",
+          "route_fallback": false,
+          "message": "Where is Ravi based?",
+          "escalated": false,
+          "blocked_tasks": [],
+          "faults": [],
+          "tools_called": [],
+          "user_id": "g2-location_sam-e4538c",
+          "guard": {
+            "checked": false,
+            "replaced": false
+          },
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "kind": "chat",
+          "request_id": "16010cf6-ca79-49b9-b546-4d4fa63f7956",
+          "turns": 1,
+          "route_reason": "The user is asking about a durable fact — the location/base of a person named Ravi — which would be stored in long-term memory.",
+          "memory_types": [
+            "long_term"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Memory miss: nothing stored, so the answer is 'no record yet'",
+      "user_id": "miss-be9f02",
+      "records": [
+        {
+          "memory_hits": {
+            "long_term": 0
+          },
+          "created_at": "2026-11-30T11:36:24.997+00:00",
+          "route_fallback": false,
+          "message": "What's my manager's name?",
+          "escalated": false,
+          "blocked_tasks": [],
+          "faults": [],
+          "tools_called": [],
+          "user_id": "miss-be9f02",
+          "guard": {
+            "checked": true,
+            "replaced": false,
+            "unsupported": []
+          },
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "kind": "chat",
+          "request_id": "c1b077d6-2d5a-487d-8d52-8d9e42cb83e9",
+          "turns": 1,
+          "route_reason": "The user is asking about a durable fact — their manager's name — which would be stored in long-term memory.",
+          "memory_types": [
+            "long_term"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Planning-turn cap: escalated, and the task was marked blocked",
+      "user_id": "cap-7ea1f9",
+      "records": [
+        {
+          "memory_hits": {
+            "tasks": 0
+          },
+          "created_at": "2026-11-30T11:36:43.677+00:00",
+          "route_fallback": false,
+          "message": "Track a task for me: renew my passport by December 20.",
+          "escalated": true,
+          "blocked_tasks": [
+            "4594993f56"
+          ],
+          "faults": [],
+          "tools_called": [
+            {
+              "memory": "tasks",
+              "ok": true,
+              "tool": "create_task"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          },
+          "user_id": "cap-7ea1f9",
+          "memory_status": {
+            "tasks": "miss"
+          },
+          "kind": "chat",
+          "request_id": "f7f09913-3c8e-4a3a-b956-9b46607f52fa",
+          "turns": 1,
+          "route_reason": "The user wants to add a new task (renew passport by December 20) to their task list.",
+          "memory_types": [
+            "tasks"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A request that failed inside the workflow is still logged (chaos test: agent turn broken on purpose)",
+      "user_id": "chaos-d8d892",
+      "records": [
+        {
+          "created_at": "2026-11-30T11:38:11.490+00:00",
+          "message": "Where is Ravi based?",
+          "faults": [
+            "fetch_memory"
+          ],
+          "tools_called": [],
+          "user_id": "chaos-d8d892",
+          "memory_status": {},
+          "kind": "chat_failed",
+          "request_id": "f3df6494-f7a3-4b14-a5ca-617a6352617d",
+          "turns": 0,
+          "memory_types": [
+            "long_term"
+          ],
+          "cause": "injected fault at fetch_memory",
+          "error": "InjectedFault"
+        },
+        {
+          "created_at": "2026-11-30T11:38:52.079+00:00",
+          "message": "Where is Ravi based?",
+          "tools_called": [],
+          "faults": [
+            "agent_turn"
+          ],
+          "user_id": "chaos-d8d892",
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "kind": "chat_failed",
+          "request_id": "05b4df3c-f023-41b5-8b45-368d60bdda1c",
+          "turns": 0,
+          "cause": "injected fault at agent_turn",
+          "memory_types": [
+            "long_term"
+          ],
+          "error": "InjectedFault"
+        },
+        {
+          "created_at": "2026-11-30T11:39:12.712+00:00",
+          "message": "Where is Ravi based?",
+          "tools_called": [],
+          "faults": [
+            "guard"
+          ],
+          "user_id": "chaos-d8d892",
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "kind": "chat_failed",
+          "request_id": "a99cc166-f5d3-4f17-ad37-dbd4d5512fb6",
+          "turns": 1,
+          "cause": "injected fault at guard",
+          "memory_types": [
+            "long_term"
+          ],
+          "error": "InjectedFault"
+        },
+        {
+          "created_at": "2026-11-30T11:39:32.695+00:00",
+          "message": "Where is Ravi based?",
+          "faults": [
+            "audit"
+          ],
+          "tools_called": [],
+          "user_id": "chaos-d8d892",
+          "memory_status": {
+            "long_term": "hit"
+          },
+          "kind": "chat_failed",
+          "request_id": "6cea1c6f-f9e5-4b55-adfd-6e273b4b785a",
+          "turns": 1,
+          "cause": "injected fault at audit",
+          "memory_types": [
+            "long_term"
+          ],
+          "error": "InjectedFault"
+        }
+      ]
+    },
+    {
+      "title": "Follow-up cap: every claim, skip and email for one task",
+      "user_id": "cap-window-a5e66e",
+      "records": [
+        {
+          "user_id": "cap-window-a5e66e",
+          "created_at": "2026-11-30T11:34:47.092+00:00",
+          "task_id": "cap38484285",
+          "kind": "followup_claim",
+          "claimed": true,
+          "followup_count": 1,
+          "reason": "claimed"
+        },
+        {
+          "user_id": "cap-window-a5e66e",
+          "created_at": "2026-11-30T11:34:47.288+00:00",
+          "task_id": "cap38484285",
+          "kind": "followup_claim",
+          "claimed": false,
+          "followup_count": 1,
+          "reason": "window"
+        },
+        {
+          "user_id": "cap-window-a5e66e",
+          "created_at": "2026-11-30T11:34:47.301+00:00",
+          "kind": "followup_email",
+          "task_ids": [
+            "cap38484285"
+          ],
+          "sent": true,
+          "message_id": "010001a22c3c6c93-9d864ddd-b97f-4efa-b858-d2f24b021c37-000000",
+          "error": ""
+        },
+        {
+          "user_id": "cap-window-a5e66e",
+          "created_at": "2026-11-30T11:34:49.085+00:00",
+          "task_id": "cap38484285",
+          "kind": "followup_claim",
+          "claimed": false,
+          "followup_count": 1,
+          "reason": "window"
+        }
+      ]
+    },
+    {
+      "title": "Follow-up total cap: three emails, then the fourth attempt is skipped (total_cap)",
+      "user_id": "cap-total-be19bb",
+      "records": [
+        {
+          "user_id": "cap-total-be19bb",
+          "created_at": "2026-11-30T11:34:51.172+00:00",
+          "task_id": "cap38490073",
+          "kind": "followup_claim",
+          "claimed": true,
+          "followup_count": 1,
+          "reason": "claimed"
+        },
+        {
+          "user_id": "cap-total-be19bb",
+          "created_at": "2026-11-30T11:34:51.351+00:00",
+          "kind": "followup_email",
+          "task_ids": [
+            "cap38490073"
+          ],
+          "sent": true,
+          "message_id": "010001a22c3c7c73-d5213112-d46a-4c8b-bd8b-69ac2b89e44f-000000",
+          "error": ""
+        },
+        {
+          "user_id": "cap-total-be19bb",
+          "created_at": "2026-11-30T11:34:52.610+00:00",
+          "task_id": "cap38490073",
+          "kind": "followup_claim",
+          "claimed": true,
+          "followup_count": 2,
+          "reason": "claimed"
+        },
+        {
+          "user_id": "cap-total-be19bb",
+          "created_at": "2026-11-30T11:34:52.756+00:00",
+          "kind": "followup_email",
+          "task_ids": [
+            "cap38490073"
+          ],
+          "message_id": "010001a22c3c81e9-57727daa-d263-4a1f-ab89-2c5c6c298554-000000",
+          "sent": true,
+          "error": ""
+        },
+        {
+          "user_id": "cap-total-be19bb",
+          "created_at": "2026-11-30T11:34:53.931+00:00",
+          "task_id": "cap38490073",
+          "kind": "followup_claim",
+          "claimed": true,
+          "followup_count": 3,
+          "reason": "claimed"
+        },
+        {
+          "user_id": "cap-total-be19bb",
+          "created_at": "2026-11-30T11:34:54.071+00:00",
+          "kind": "followup_email",
+          "task_ids": [
+            "cap38490073"
+          ],
+          "message_id": "010001a22c3c8713-e3c54735-582a-48f1-bc63-7bec99b3ef98-000000",
+          "sent": true,
+          "error": ""
+        },
+        {
+          "user_id": "cap-total-be19bb",
+          "created_at": "2026-11-30T11:34:55.307+00:00",
+          "task_id": "cap38490073",
+          "kind": "followup_claim",
+          "claimed": false,
+          "followup_count": 3,
+          "reason": "total_cap"
+        }
+      ]
+    }
+  ]
+}

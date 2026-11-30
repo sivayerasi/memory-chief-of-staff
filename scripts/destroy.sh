@@ -6,36 +6,24 @@
 # Checks the AWS login and account first, then verifies afterwards that nothing from this project is left.
 # Not part of the stack, so NOT deleted: the verified SES email address, the CDK bootstrap, the image in ECR.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR/.."
 
-PROFILE="${AWS_PROFILE_NAME:-infinitra-build}"
-EXPECTED_ACCOUNT="705229834629"
-REGION="us-east-1"
-STACK="SivaCosChiefOfStaff"
+# shellcheck source=scripts/_common.sh
+source "$SCRIPT_DIR/_common.sh"
 
 for arg in "$@"; do
   case "$arg" in
-    -h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,7p' "$SCRIPT_DIR/destroy.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (try --help)" >&2; exit 2 ;;
   esac
 done
 
-fail() { echo "ERROR: $*" >&2; exit 1; }
-
-for tool in aws cdk; do
-  command -v "$tool" >/dev/null 2>&1 || fail "'$tool' is not installed."
-done
-[[ -x .venv/bin/python ]] || fail "Python environment missing. Run: python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt"
-
-creds="$(aws configure export-credentials --profile "$PROFILE" --format env 2>/dev/null)" \
-  || fail "AWS login missing or expired. Run: aws sso login --profile $PROFILE"
-eval "$creds"
-export AWS_REGION="$REGION"
-account="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" \
-  || fail "Could not read the AWS identity. Run: aws sso login --profile $PROFILE"
-[[ "$account" == "$EXPECTED_ACCOUNT" ]] \
-  || fail "Credentials point to account $account but this project lives in $EXPECTED_ACCOUNT. Nothing was deleted."
-identity="$(aws sts get-caller-identity --query Arn --output text)"
+require_tools aws cdk
+require_venv
+aws_login_and_account
+account="$ACCOUNT"
+identity="$IDENTITY"
 
 if ! aws cloudformation describe-stacks --stack-name "$STACK" >/dev/null 2>&1; then
   echo "Stack $STACK does not exist in account $account. Nothing to destroy."
@@ -62,21 +50,19 @@ read -r -p "To confirm, type the stack name ($STACK): " answer
 mkdir -p test-output
 LOG="test-output/destroy-$(date +%Y%m%d-%H%M%S).log"
 export JSII_SILENCE_WARNING_UNTESTED_NODE_VERSION=1
-awake=()
-command -v caffeinate >/dev/null 2>&1 && awake=(caffeinate -i)
+keep_awake
 start=$(date +%s)
 
 echo "--- cdk destroy (full log: $LOG)"
 set +e
-(cd infra && "${awake[@]+"${awake[@]}"}" cdk destroy "$STACK" --force) 2>&1 \
+(cd infra && "${AWAKE[@]+"${AWAKE[@]}"}" cdk destroy "$STACK" --force) 2>&1 \
   | tee "$LOG" \
   | grep --line-buffered -E 'DELETE_COMPLETE|DELETE_FAILED|destroyed|ERROR|Error'
 rc=${PIPESTATUS[0]}
 set -e
 [[ $rc -eq 0 ]] || fail "cdk destroy failed (exit $rc). See $LOG. Re-running this script is safe."
 
-elapsed=$(( $(date +%s) - start ))
-printf '\nDestroyed in %dm %ds.\n' $((elapsed / 60)) $((elapsed % 60))
+printf '\nDestroyed in %s.\n' "$(report_duration "$start")"
 
 # ---- verify nothing is left ---------------------------------------------------------------------
 echo "--- verifying"

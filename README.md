@@ -2,6 +2,8 @@
 
 An AI assistant for a busy person. It tracks multi-day tasks, remembers facts across sessions, uses the right memory for each question, prefers the **fresher fact** when facts conflict (and says what changed), and sends **capped** follow-up emails so it never nags.
 
+Spec: [`docs/project-spec.md`](docs/project-spec.md) · Score sheet: [`docs/score-sheet.md`](docs/score-sheet.md) · Owner: Siva Yerasi · Repo: https://github.com/sivayerasi/memory-chief-of-staff
+
 - **Model:** `us.anthropic.claude-sonnet-4-6` via Amazon Bedrock `converse()`, authenticated by the Lambda's **IAM role** (no API key)
 - **Region / account:** `us-east-1` / `705229834629`
 - **Deploy:** one command, `cdk deploy` (CDK in Python)
@@ -22,10 +24,36 @@ An AI assistant for a busy person. It tracks multi-day tasks, remembers facts ac
 10. [Tests and evidence](#10-tests-and-evidence)
 11. [Known limits](#11-known-limits)
 12. [Repository layout and design records](#12-repository-layout-and-design-records)
+13. [API reference](#13-api-reference)
+14. [AWS resources](#14-aws-resources)
+15. [Troubleshooting](#15-troubleshooting)
 
 ---
 
 ## 1. Architecture
+
+![Architecture](docs/diagrams/architecture.png)
+
+![Chat flow](docs/diagrams/chat-flow.png)
+
+The same picture in text form:
+
+```mermaid
+flowchart LR
+  U[Browser] --> CF[CloudFront]
+  CF -->|/| S3[(S3 private bucket)]
+  CF -->|/api/*| APIGW[API Gateway]
+  APIGW --> CH[Chat Lambda]
+  CH --> BR[Bedrock Claude]
+  CH --> DDB[(DynamoDB: tasks, episodes, audit, sessions)]
+  CH --> MEM[Memory Lambda, concurrency 1]
+  MEM --> EFS[(EFS: ChromaDB)]
+  EB[EventBridge hourly] --> FU[Follow-up Lambda]
+  FU --> DDB
+  FU --> SES[SES email]
+```
+
+Plain-text version with ADR numbers:
 
 ```
 Browser ─► CloudFront ─┬─ /        → S3 (private bucket, index.html)                        ADR-011
@@ -180,7 +208,7 @@ A 5-user load test needs a higher Claude quota than the account's 10 requests/mi
 ### Easiest: the deploy script
 
 ```bash
-scripts/deploy.sh            # checks Docker, AWS login and account, asks for "yes", deploys (retries image-upload timeouts), prints the website link
+scripts/deploy.sh            # runs the unit tests first (skip with --skip-tests), checks Docker, AWS login and account, asks for "yes", deploys (retries image-upload timeouts), prints the website link
 scripts/deploy.sh --smoke    # same, then runs the smoke tests against the new site
 ```
 
@@ -211,6 +239,12 @@ cdk deploy SivaCosChiefOfStaff
 
 ## 9. Demo steps
 
+Screenshots of the live site (taken by `tests/web/screenshots.mjs`):
+
+| Fresher fact wins | No record yet | Open-tasks panel |
+|---|---|---|
+| ![Fresher fact wins](docs/screenshots/01-fresher-fact-wins.png) | ![No record yet](docs/screenshots/02-no-record-yet.png) | ![Tasks panel](docs/screenshots/03-tasks-panel.png) |
+
 Open `AppUrl`, enter a user id (e.g. `demo-siva`), and send these one at a time. The line under each reply shows the memory used, hit/miss, and tools.
 
 | # | Message | Shows |
@@ -226,7 +260,7 @@ Open `AppUrl`, enter a user id (e.g. `demo-siva`), and send these one at a time.
 
 **Turn cap:** `curl -X POST $AppUrl/api/chat -H 'content-type: application/json' -d '{"user_id":"demo-siva","message":"Track: renew passport by Dec 20","max_turns":1}'` → escalates and blocks the task.
 
-**Audit log:**
+**Audit log** (a masked real sample is in [`docs/evidence/audit-log-sample.json`](docs/evidence/audit-log-sample.json)):
 ```bash
 aws dynamodb query --table-name siva-cos-audit --key-condition-expression "user_id = :u" \
   --expression-attribute-values '{":u":{"S":"demo-siva"}}' \
@@ -241,8 +275,9 @@ aws dynamodb query --table-name siva-cos-audit --key-condition-expression "user_
 
 | Command | What it checks |
 |---|---|
-| `cd tests/web && npm install && npm test` | 13 page tests (jsdom, no browser): switching user ids, late replies, safe rendering (no `innerHTML`), tags, Enter-to-send, stale task responses, no example suggestions |
-| `.venv/bin/pytest` | **87 unit tests**, no AWS: routing, reconciliation (incl. **real ChromaDB** supersede/recall), guard, turn cap, memory miss/unavailable, throttling, sweep cap (incl. 5 racing claims → 1 winner), chaos token gating and rotation |
+| `cd tests/web && npm install && npm test` | 15 page tests (jsdom, no browser): switching user ids, late replies, safe rendering (no `innerHTML`), tags, Enter-to-send, stale task responses, no example suggestions |
+| `.venv/bin/pytest` | **110 unit tests**, no AWS: routing, reconciliation (incl. **real ChromaDB** supersede/recall), guard, turn cap, memory miss/unavailable, throttling, sweep cap (incl. 5 racing claims → 1 winner), chaos token gating and rotation |
+| `scripts/check_diagrams.py` | Checks the diagram PNGs for overlapping or clipped text (needs Pillow) |
 | `scripts/run_gate2.sh` | Live Gate 2: conflict reconciliation (3 scenarios × 3 runs + unrelated fact) and follow-up cap (concurrent sweeps, window, total cap) |
 | `GATE2_TESTS=tests/integration/test_reliability.py scripts/run_gate2.sh` | Live Day-4 + cross-session resume transcript |
 | `GATE2_TESTS=tests/integration/test_chaos_live.py scripts/run_gate2.sh` | Live chaos: faults at every chat and sweep step (rotates the chaos token afterwards) |
@@ -255,6 +290,7 @@ Live tests pace messages ~20 s apart because of the Bedrock quota (see [Known li
 | `gate2-followup-cap-*.json` | 3/3: concurrent sweeps → 1 email; window cap; total cap after 3 |
 | `reliability-*.md` / `.json` | Readable transcript: cross-session resume, memory miss, turn-cap escalation, audit tables |
 | `chaos-*.json` | 9/9: invariants hold with a fault injected at every chat step and every sweep step |
+| `audit-log-sample.json` | 7 real audit records (emails masked), made by `scripts/export_audit_sample.py` |
 | `step2-live-check.json` | First end-to-end check (Pune → Mumbai, no record yet, task creation) |
 
 **Not yet done:** a timed fresh deploy (`cdk destroy`, then `cdk deploy` from an empty account) and the 5-user load test (needs a higher Claude quota). `cdk deploy` has been run from scratch once (first deploy, ~17 min with a cold image upload) and as in-place updates many times.
@@ -282,7 +318,10 @@ Live tests pace messages ~20 s apart because of the Bedrock quota (see [Known li
 | `src/memory/` | Memory Lambda container (ChromaDB 1.5.9 on EFS) |
 | `web/index.html` | UI (single file): per-user chat view, tagged replies, open-tasks panel, demo notice |
 | `tests/unit/`, `tests/integration/` | Unit tests (moto, fake Claude, real ChromaDB); live tests |
-| `scripts/` | `deploy.sh`, `destroy.sh` (safe deploy / teardown), `run_gate2.sh` (live tests + evidence), `rotate_chaos_token.sh` |
+| `tests/web/` | jsdom page tests, and `screenshots.mjs` (headless Chrome via puppeteer-core) |
+| `scripts/` | `deploy.sh`, `destroy.sh` (safe deploy / teardown, shared helpers in `_common.sh`), `run_gate2.sh` (live tests + evidence), `rotate_chaos_token.sh`, `make_diagrams.py` + `check_diagrams.py` (diagrams), `export_audit_sample.py` (audit sample) |
+| `docs/project-spec.md`, `docs/score-sheet.md` | The assignment and its score sheet |
+| `docs/diagrams/`, `docs/screenshots/` | Architecture and chat-flow diagrams (SVG + PNG); live-site screenshots |
 | `docs/explorations/` | Explore spikes (ChromaDB on EFS; concurrency) |
 | `docs/workflow.md` | Chat and follow-up workflows, step by step (inputs, process, outputs, decisions, errors) |
 | `docs/decisions/` | Brief, compliance, NFRs, risks, backlog, agent spec, ADRs |
@@ -299,3 +338,75 @@ Live tests pace messages ~20 s apart because of the Bedrock quota (see [Known li
 | 011 | Private S3 + CloudFront, API under `/api` |
 | 017 | Extra tools `create_task` / `complete_task` |
 | 018 | Run the workflows inside the Lambdas (replaces Step Functions) |
+
+---
+
+## 13. API reference
+
+Base URL is `AppUrl` (CloudFront). All calls go through `/api/*`.
+
+**`POST /api/chat`**
+
+| Field | Required | Notes |
+|---|---|---|
+| `user_id` | yes | letters, digits, `-`, `_` |
+| `message` | yes | 1 to 2000 characters |
+| `max_turns` | no | 1 to 5; can lower the cap, never raise it |
+| `faults`, `chaos_token` | no | test only; ignored without the secret token |
+
+200 reply:
+
+```json
+{
+  "request_id": "...",
+  "reply": "Ravi's office is currently in Mumbai (updated from Pune).",
+  "memory_used": ["long_term"],
+  "memory_status": {"long_term": "hit"},
+  "route_reason": "...",
+  "tools_called": ["recall_facts"],
+  "turns": 2,
+  "escalated": false
+}
+```
+
+`degraded: true` is added when the reply is the honest fallback. Invalid input returns HTTP 400 with `{"invalid": true, ...}`.
+
+**`GET /api/tasks?user_id=<id>`** returns the user's tasks (open, blocked, done) for the side panel.
+
+---
+
+## 14. AWS resources
+
+| Resource | Name | Notes |
+|---|---|---|
+| Lambda (chat + tasks API) | `siva-cos-steps` | Python 3.12, arm64, 512 MB, 29 s |
+| Lambda (follow-ups) | `siva-cos-followups` | 512 MB, 300 s |
+| Lambda (memory) | `siva-cos-memory` | container, arm64, 2048 MB, 60 s, in VPC, reserved concurrency 1 |
+| DynamoDB | `siva-cos-tasks` (GSI `by_status_due`), `siva-cos-episodes`, `siva-cos-audit`, `siva-cos-sessions` | on-demand; sessions use TTL `expires_at` |
+| EFS | `siva-cos-chroma` | ChromaDB files |
+| VPC | `siva-cos-vpc` | 2 isolated subnets, no NAT |
+| API Gateway | `siva-cos-api` | 5 requests/s, burst 10 |
+| CloudFront + S3 | private bucket | serves `index.html` and routes `/api/*` |
+| EventBridge rule | `siva-cos-followup-sweep` | every hour, input `{"workflow":"sweep"}` |
+| Secrets Manager | `siva-cos/chaos-token` | chaos test token |
+| SNS + alarms | `siva-cos-alarms`, 3 CloudWatch alarms | email to the demo address |
+| CloudWatch dashboard | `siva-cos-chief-of-staff` | |
+| SES identity | `sivayerasi2@gmail.com` | created outside the stack |
+| Log groups | one per Lambda | 7-day retention |
+
+---
+
+## 15. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| "token expired" or no credentials | `aws sso login --profile infinitra-build` |
+| CDK uses wrong credentials | The scripts export the SSO session, which avoids a stale `~/.aws/credentials` entry. Do the same by hand (see Deploy). |
+| "Cannot connect to the Docker daemon" | Open Docker Desktop and wait until it is running. |
+| Image upload timed out | `deploy.sh` retries 3 times. Keep the Mac awake. |
+| Node version warning from CDK | Harmless. Silence with `JSII_SILENCE_WARNING_UNTESTED_NODE_VERSION=1`. |
+| First deploy is slow | The 1.7 GB memory image uploads once; later deploys reuse it. |
+| No alarm emails after a new deploy | Click the SNS confirmation link in the email again. |
+| Reply says "Sorry, I couldn't complete that" | Usually the Bedrock quota (10 requests/minute). Wait a minute and retry. |
+| Follow-up email missing | Check Spam. SES is in sandbox mode. |
+| Page looks old after a deploy | Hard refresh with Cmd+Shift+R. |

@@ -4,4 +4,5 @@ pytest>=8.0
 moto[dynamodb]>=5.0
 ruff>=0.6
 certifi>=2024.0
+pillow>=10.0  # only for scripts/check_diagrams.py
 chromadb==1.5.9  # same version as the memory Lambda image

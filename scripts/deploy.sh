@@ -4,48 +4,44 @@
 #   scripts/deploy.sh            checks, shows the target, asks "yes", deploys, prints the website link
 #   scripts/deploy.sh --yes      same, without the question
 #   scripts/deploy.sh --smoke    also run the 2 smoke tests against the new site (sends one chat message)
+#   scripts/deploy.sh --skip-tests   skip the local tests that normally run first
 #
-# Checks: tools installed, Docker running, AWS login valid, account is the expected one.
+# Checks: tools installed, Docker running, AWS login valid, account is the expected one, local tests pass.
 # Retries up to 3 times if the 1.7 GB image upload times out. Keeps the Mac awake (caffeinate).
 set -euo pipefail
-cd "$(dirname "$0")/.."
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR/.."
 
-PROFILE="${AWS_PROFILE_NAME:-infinitra-build}"
-EXPECTED_ACCOUNT="705229834629"
-REGION="us-east-1"
-STACK="SivaCosChiefOfStaff"
+# shellcheck source=scripts/_common.sh
+source "$SCRIPT_DIR/_common.sh"
 MAX_ATTEMPTS=3
 ASSUME_YES=0
 SMOKE=0
+SKIP_TESTS=0
 
 for arg in "$@"; do
   case "$arg" in
     -y|--yes) ASSUME_YES=1 ;;
     --smoke) SMOKE=1 ;;
-    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --skip-tests) SKIP_TESTS=1 ;;
+    -h|--help) sed -n '2,11p' "$SCRIPT_DIR/deploy.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (try --help)" >&2; exit 2 ;;
   esac
 done
 
-fail() { echo "ERROR: $*" >&2; exit 1; }
-
-# ---- 1. tools -------------------------------------------------------------------------------
-for tool in aws cdk docker; do
-  command -v "$tool" >/dev/null 2>&1 || fail "'$tool' is not installed."
-done
-[[ -x .venv/bin/python ]] || fail "Python environment missing. Run: python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt"
+# ---- 1. tools and local tests ---------------------------------------------------------------
+require_tools aws cdk docker
+require_venv
 docker info >/dev/null 2>&1 || fail "Docker is not running. Open Docker Desktop, wait until it says 'running', then try again."
+if [[ "$SKIP_TESTS" -ne 1 ]]; then
+  echo "--- running the unit tests first (use --skip-tests to skip)"
+  .venv/bin/python -m pytest -q || fail "Unit tests failed. Nothing was deployed."
+fi
 
 # ---- 2. AWS login and account ------------------------------------------------------------------
-creds="$(aws configure export-credentials --profile "$PROFILE" --format env 2>/dev/null)" \
-  || fail "AWS login missing or expired. Run: aws sso login --profile $PROFILE"
-eval "$creds"   # temporary keys for this script only (also avoids a stale ~/.aws/credentials entry)
-export AWS_REGION="$REGION"
-account="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" \
-  || fail "Could not read the AWS identity. Run: aws sso login --profile $PROFILE"
-[[ "$account" == "$EXPECTED_ACCOUNT" ]] \
-  || fail "Credentials point to account $account but this project deploys to $EXPECTED_ACCOUNT. Nothing was changed."
-identity="$(aws sts get-caller-identity --query Arn --output text)"
+aws_login_and_account
+account="$ACCOUNT"
+identity="$IDENTITY"
 
 # ---- 3. confirm --------------------------------------------------------------------------------
 if aws cloudformation describe-stacks --stack-name "$STACK" >/dev/null 2>&1; then
@@ -72,15 +68,14 @@ fi
 mkdir -p test-output
 LOG="test-output/deploy-$(date +%Y%m%d-%H%M%S).log"
 export JSII_SILENCE_WARNING_UNTESTED_NODE_VERSION=1
-awake=()
-command -v caffeinate >/dev/null 2>&1 && awake=(caffeinate -i)
+keep_awake
 start=$(date +%s)
 
 attempt=1
 while true; do
   echo "--- cdk deploy, attempt $attempt of $MAX_ATTEMPTS (full log: $LOG)"
   set +e
-  (cd infra && "${awake[@]+"${awake[@]}"}" cdk deploy "$STACK" --require-approval never \
+  (cd infra && "${AWAKE[@]+"${AWAKE[@]}"}" cdk deploy "$STACK" --require-approval never \
       --outputs-file ../test-output/outputs.json) 2>&1 \
     | tee "$LOG" \
     | grep --line-buffered -v -E 'Waiting|Preparing|Layer already exists|^[[:space:]]*$|ipv4IgnoreEgressRule|allowAllOutbound|Acknowledge with'
@@ -96,10 +91,9 @@ while true; do
 done
 
 # ---- 5. result ---------------------------------------------------------------------------------
-elapsed=$(( $(date +%s) - start ))
 url="$(aws cloudformation describe-stacks --stack-name "$STACK" \
   --query "Stacks[0].Outputs[?OutputKey=='AppUrl'].OutputValue" --output text)"
-printf '\nDeployed in %dm %ds.\nWebsite: %s\n' $((elapsed / 60)) $((elapsed % 60)) "$url"
+printf '\nDeployed in %s.\nWebsite: %s\n' "$(report_duration "$start")" "$url"
 echo "If this is a NEW stack: the alarm emails need a fresh confirmation. Click the AWS link sent to the alarm address."
 
 if [[ "$SMOKE" -eq 1 ]]; then

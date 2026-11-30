@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="790" viewBox="0 0 1460 790" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Inside the Chief of Staff: how one message is handled</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#495057"/></marker>
+</defs>
+<rect width="1460" height="790" fill="#ffffff"/>
+<text x="730.0" y="44" font-size="28" fill="#1d2433" text-anchor="middle" font-weight="700">Inside the Chief of Staff: how one message is handled</text>
+<rect x="40" y="100" width="380" height="130" rx="14" fill="#e7edff" stroke="#3b5bdb" stroke-width="2.5"/>
+<text x="230.0" y="154.0" font-size="24" fill="#1d2433" text-anchor="middle" font-weight="700">1. Your message</text>
+<text x="230.0" y="180.0" font-size="15" fill="#495057" text-anchor="middle">user id + text,</text>
+<text x="230.0" y="199.0" font-size="15" fill="#495057" text-anchor="middle">from the web page</text>
+<rect x="540" y="100" width="380" height="130" rx="14" fill="#efe9ff" stroke="#6741d9" stroke-width="2.5"/>
+<text x="730.0" y="154.0" font-size="24" fill="#1d2433" text-anchor="middle" font-weight="700">2. Check the input</text>
+<text x="730.0" y="180.0" font-size="15" fill="#495057" text-anchor="middle">valid user id and message?</text>
+<text x="730.0" y="199.0" font-size="15" fill="#495057" text-anchor="middle">if not: a friendly error</text>
+<rect x="1040" y="100" width="380" height="130" rx="14" fill="#fff1e0" stroke="#e8590c" stroke-width="2.5"/>
+<text x="1230.0" y="154.0" font-size="24" fill="#1d2433" text-anchor="middle" font-weight="700">3. Pick the memory</text>
+<text x="1230.0" y="180.0" font-size="15" fill="#495057" text-anchor="middle">Claude says which memory is</text>
+<text x="1230.0" y="199.0" font-size="15" fill="#495057" text-anchor="middle">needed; code checks the answer</text>
+<line x1="420" y1="165" x2="538" y2="165" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<line x1="920" y1="165" x2="1038" y2="165" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="1040" y="330" width="380" height="130" rx="14" fill="#e6f7ec" stroke="#2b8a3e" stroke-width="2.5"/>
+<text x="1230.0" y="384.0" font-size="24" fill="#1d2433" text-anchor="middle" font-weight="700">4. Fetch the memory</text>
+<text x="1230.0" y="410.0" font-size="15" fill="#495057" text-anchor="middle">only the memory picked:</text>
+<text x="1230.0" y="429.0" font-size="15" fill="#495057" text-anchor="middle">found, empty, or unavailable</text>
+<line x1="1240" y1="232" x2="1240" y2="328" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="540" y="330" width="380" height="130" rx="14" fill="#fff1e0" stroke="#e8590c" stroke-width="2.5"/>
+<text x="730.0" y="393.5" font-size="24" fill="#1d2433" text-anchor="middle" font-weight="700">5. Claude decides</text>
+<text x="730.0" y="419.5" font-size="15" fill="#495057" text-anchor="middle">use a tool, or ready to answer?</text>
+<line x1="1038" y1="395" x2="922" y2="395" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="40" y="330" width="380" height="130" rx="14" fill="#e6f7ec" stroke="#2b8a3e" stroke-width="2.5"/>
+<text x="230.0" y="384.0" font-size="24" fill="#1d2433" text-anchor="middle" font-weight="700">6. Code runs the tool</text>
+<text x="230.0" y="410.0" font-size="15" fill="#495057" text-anchor="middle">save a fact, make a task, look</text>
+<text x="230.0" y="429.0" font-size="15" fill="#495057" text-anchor="middle">something up (picked memory only)</text>
+<line x1="538" y1="395" x2="422" y2="395" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="480.0" y="379" font-size="14" fill="#343a40" text-anchor="middle" font-style="italic">“I need a tool”</text>
+<path d="M230.0,328 L230.0,285 L730.0,285 L730.0,326" fill="none" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="500.0" y="254" font-size="15" fill="#343a40" text-anchor="middle">send the result back and ask again</text>
+<text x="500.0" y="274" font-size="15" fill="#c92a2a" text-anchor="middle" font-weight="700">repeat, at most 5 rounds</text>
+<rect x="540" y="560" width="380" height="130" rx="14" fill="#efe9ff" stroke="#6741d9" stroke-width="2.5"/>
+<text x="730.0" y="604.5" font-size="24" fill="#1d2433" text-anchor="middle" font-weight="700">7. Guard</text>
+<text x="730.0" y="630.5" font-size="15" fill="#495057" text-anchor="middle">no made-up facts: an answer with</text>
+<text x="730.0" y="649.5" font-size="15" fill="#495057" text-anchor="middle">nothing behind it becomes</text>
+<text x="730.0" y="668.5" font-size="15" fill="#495057" text-anchor="middle">“no record yet”</text>
+<line x1="730.0" y1="462" x2="730.0" y2="558" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="792.0" y="512" font-size="14" fill="#343a40" text-anchor="middle" font-style="italic">“I’m ready”</text>
+<rect x="40" y="560" width="380" height="130" rx="14" fill="#e6f7ec" stroke="#2b8a3e" stroke-width="2.5"/>
+<text x="230.0" y="614.0" font-size="24" fill="#1d2433" text-anchor="middle" font-weight="700">8. Log and reply</text>
+<text x="230.0" y="640.0" font-size="15" fill="#495057" text-anchor="middle">write the audit record,</text>
+<text x="230.0" y="659.0" font-size="15" fill="#495057" text-anchor="middle">save the chat, send the answer</text>
+<line x1="538" y1="625" x2="422" y2="625" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="1040" y="520" width="380" height="235" rx="16" fill="#f8f9fa" stroke="#ced4da" stroke-width="2.5"/>
+<text x="1064" y="556" font-size="19" fill="#1d2433" font-weight="700">A normal run (1 round)</text>
+<text x="1064" y="590" font-size="15" fill="#343a40">You ask: Where is Ravi based?</text>
+<text x="1064" y="618" font-size="15" fill="#343a40">Pick: long-term memory.</text>
+<text x="1064" y="646" font-size="15" fill="#343a40">Fetch: 2 facts, Mumbai is newer.</text>
+<text x="1064" y="674" font-size="15" fill="#343a40">Claude: “Mumbai (updated from Pune)”.</text>
+<text x="1064" y="702" font-size="15" fill="#343a40">Guard: nothing invented. Logged.</text>
+<text x="1064" y="738" font-size="14" fill="#6a7488">If any step fails it is logged and you get an</text>
+<text x="1064" y="756" font-size="14" fill="#6a7488">honest reply, never a crash.</text>
+</svg>

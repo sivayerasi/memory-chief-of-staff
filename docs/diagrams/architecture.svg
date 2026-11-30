@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="820" viewBox="0 0 1680 820" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>How the Chief of Staff works (AWS architecture)</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#495057"/></marker>
+</defs>
+<rect width="1680" height="820" fill="#ffffff"/>
+<text x="840.0" y="44" font-size="28" fill="#1d2433" text-anchor="middle" font-weight="700">How the Chief of Staff works (AWS architecture)</text>
+<rect x="300" y="90" width="200" height="100" rx="14" fill="#e6f7ec" stroke="#2b8a3e" stroke-width="2.5"/>
+<text x="400.0" y="127.5" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">S3 bucket</text>
+<text x="400.0" y="153.5" font-size="15" fill="#495057" text-anchor="middle">stores the web page</text>
+<text x="400.0" y="172.5" font-size="15" fill="#495057" text-anchor="middle">(kept private)</text>
+<rect x="40" y="290" width="190" height="110" rx="14" fill="#e7edff" stroke="#3b5bdb" stroke-width="2.5"/>
+<text x="135.0" y="332.5" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">Web page</text>
+<text x="135.0" y="358.5" font-size="15" fill="#495057" text-anchor="middle">you type a message,</text>
+<text x="135.0" y="377.5" font-size="15" fill="#495057" text-anchor="middle">see your tasks</text>
+<rect x="310" y="290" width="200" height="110" rx="14" fill="#efe9ff" stroke="#6741d9" stroke-width="2.5"/>
+<text x="410.0" y="332.5" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">CloudFront</text>
+<text x="410.0" y="358.5" font-size="15" fill="#495057" text-anchor="middle">one web address</text>
+<text x="410.0" y="377.5" font-size="15" fill="#495057" text-anchor="middle">(HTTPS)</text>
+<rect x="570" y="290" width="200" height="110" rx="14" fill="#efe9ff" stroke="#6741d9" stroke-width="2.5"/>
+<text x="670.0" y="332.5" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">API Gateway</text>
+<text x="670.0" y="358.5" font-size="15" fill="#495057" text-anchor="middle">the front door</text>
+<text x="670.0" y="377.5" font-size="15" fill="#495057" text-anchor="middle">(5 requests / second)</text>
+<line x1="410" y1="192" x2="410" y2="288" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="482" y="245" font-size="14" fill="#343a40" text-anchor="middle" font-style="italic">loads page</text>
+<line x1="230" y1="345" x2="308" y2="345" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="269" y="331" font-size="14" fill="#343a40" text-anchor="middle" font-style="italic">request</text>
+<line x1="510" y1="345" x2="568" y2="345" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="539" y="331" font-size="14" fill="#343a40" text-anchor="middle" font-style="italic">/api</text>
+<line x1="770" y1="345" x2="848" y2="345" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="850" y="240" width="270" height="210" rx="14" fill="#efe9ff" stroke="#6741d9" stroke-width="2.5"/>
+<text x="985.0" y="304.0" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">Chat Lambda</text>
+<text x="985.0" y="330.0" font-size="15" fill="#495057" text-anchor="middle">the program that handles</text>
+<text x="985.0" y="349.0" font-size="15" fill="#495057" text-anchor="middle">one message, step by step:</text>
+<text x="985.0" y="368.0" font-size="15" fill="#495057" text-anchor="middle">check → pick memory → fetch</text>
+<text x="985.0" y="387.0" font-size="15" fill="#495057" text-anchor="middle">→ Claude thinks → guard</text>
+<text x="985.0" y="406.0" font-size="15" fill="#495057" text-anchor="middle">→ log → reply</text>
+<rect x="850" y="560" width="270" height="110" rx="14" fill="#e6f7ec" stroke="#2b8a3e" stroke-width="2.5"/>
+<text x="985.0" y="602.5" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">DynamoDB</text>
+<text x="985.0" y="628.5" font-size="15" fill="#495057" text-anchor="middle">4 tables: tasks, past</text>
+<text x="985.0" y="647.5" font-size="15" fill="#495057" text-anchor="middle">outcomes, chats, audit log</text>
+<line x1="985" y1="452" x2="985" y2="558" stroke="#495057" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="1062" y="512" font-size="14" fill="#343a40" text-anchor="middle" font-style="italic">tasks, chats, log</text>
+<rect x="1210" y="60" width="435" height="100" rx="14" fill="#fff1e0" stroke="#e8590c" stroke-width="2.5"/>
+<text x="1427.5" y="97.5" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">Claude (Amazon Bedrock)</text>
+<text x="1427.5" y="123.5" font-size="15" fill="#495057" text-anchor="middle">picks the memory, writes the</text>
+<text x="1427.5" y="142.5" font-size="15" fill="#495057" text-anchor="middle">answer, asks for tools</text>
+<line x1="1122" y1="278" x2="1208" y2="140" stroke="#495057" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="1195" y="205" width="470" height="168" rx="16" fill="none" stroke="#6a7488" stroke-width="2" stroke-dasharray="9 7"/>
+<text x="1211" y="227" font-size="13" fill="#6a7488" font-style="italic">private network (VPC), no internet</text>
+<rect x="1210" y="238" width="215" height="115" rx="14" fill="#efe9ff" stroke="#6741d9" stroke-width="2.5"/>
+<text x="1317.5" y="283.0" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">Memory Lambda</text>
+<text x="1317.5" y="309.0" font-size="15" fill="#495057" text-anchor="middle">finds and saves</text>
+<text x="1317.5" y="328.0" font-size="15" fill="#495057" text-anchor="middle">facts by meaning</text>
+<rect x="1480" y="238" width="165" height="115" rx="14" fill="#e6f7ec" stroke="#2b8a3e" stroke-width="2.5"/>
+<text x="1562.5" y="283.0" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">ChromaDB</text>
+<text x="1562.5" y="309.0" font-size="15" fill="#495057" text-anchor="middle">long-term notebook</text>
+<text x="1562.5" y="328.0" font-size="15" fill="#495057" text-anchor="middle">on a shared disk</text>
+<line x1="1122" y1="300" x2="1208" y2="300" stroke="#495057" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="1165" y="288" font-size="14" fill="#343a40" text-anchor="middle" font-style="italic">facts</text>
+<line x1="1427" y1="296" x2="1478" y2="296" stroke="#495057" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="1210" y="430" width="435" height="90" rx="14" fill="#f1f3f5" stroke="#6a7488" stroke-width="2.5"/>
+<text x="1427.5" y="472.0" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">CloudWatch</text>
+<text x="1427.5" y="498.0" font-size="15" fill="#495057" text-anchor="middle">dashboard + 3 alarms (by email)</text>
+<line x1="1122" y1="440" x2="1208" y2="440" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="1165" y="428" font-size="14" fill="#343a40" text-anchor="middle" font-style="italic">counts</text>
+<rect x="40" y="670" width="190" height="110" rx="14" fill="#efe9ff" stroke="#6741d9" stroke-width="2.5"/>
+<text x="135.0" y="712.5" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">EventBridge</text>
+<text x="135.0" y="738.5" font-size="15" fill="#495057" text-anchor="middle">alarm clock:</text>
+<text x="135.0" y="757.5" font-size="15" fill="#495057" text-anchor="middle">every hour</text>
+<rect x="310" y="670" width="260" height="110" rx="14" fill="#efe9ff" stroke="#6741d9" stroke-width="2.5"/>
+<text x="440.0" y="712.5" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">Follow-up Lambda</text>
+<text x="440.0" y="738.5" font-size="15" fill="#495057" text-anchor="middle">reserves due tasks (1 a day,</text>
+<text x="440.0" y="757.5" font-size="15" fill="#495057" text-anchor="middle">3 at most), sends one email</text>
+<line x1="230" y1="725" x2="308" y2="725" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="269" y="711" font-size="14" fill="#343a40" text-anchor="middle" font-style="italic">starts it</text>
+<line x1="572" y1="692" x2="848" y2="640" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="706" y="654" font-size="14" fill="#343a40" text-anchor="middle" font-style="italic">reserve first</text>
+<rect x="1210" y="670" width="215" height="110" rx="14" fill="#e3f6f5" stroke="#0b7285" stroke-width="2.5"/>
+<text x="1317.5" y="722.0" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">SES</text>
+<text x="1317.5" y="748.0" font-size="15" fill="#495057" text-anchor="middle">sends the email</text>
+<rect x="1480" y="670" width="165" height="110" rx="14" fill="#e3f6f5" stroke="#0b7285" stroke-width="2.5"/>
+<text x="1562.5" y="722.0" font-size="21" fill="#1d2433" text-anchor="middle" font-weight="700">Your inbox</text>
+<text x="1562.5" y="748.0" font-size="15" fill="#495057" text-anchor="middle">follow-up email</text>
+<line x1="572" y1="746" x2="1208" y2="746" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="890" y="736" font-size="14" fill="#343a40" text-anchor="middle" font-style="italic">then one email per person</text>
+<line x1="1427" y1="725" x2="1478" y2="725" stroke="#495057" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="40" y="492" font-size="19" fill="#1d2433" font-weight="700">Two ways work starts:</text>
+<text x="40" y="524" font-size="16" fill="#343a40">1. You send a message on the web page (served by S3 and CloudFront).</text>
+<text x="40" y="552" font-size="16" fill="#343a40">2. The hourly alarm starts the follow-up job.</text>
+<text x="40" y="598" font-size="15" fill="#6a7488">Dashed box = a private network with no internet access.</text>
+<text x="40" y="620" font-size="15" fill="#6a7488">No passwords in the code: each Lambda gets only the AWS permissions it needs.</text>
+<text x="40" y="642" font-size="15" fill="#6a7488">Only one Memory Lambda copy runs at a time, so facts never collide.</text>
+</svg>

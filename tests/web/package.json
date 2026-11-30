@@ -2,6 +2,11 @@
   "name": "siva-cos-web-tests",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test" },
-  "devDependencies": { "jsdom": "^26.0.0" }
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0",
+    "puppeteer-core": "^25.19.0"
+  }
 }
