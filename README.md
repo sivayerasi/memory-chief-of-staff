@@ -282,7 +282,7 @@ Live tests pace messages ~20 s apart because of the Bedrock quota (see [Known li
 | `scripts/` | `run_gate2.sh` (live tests + evidence), `rotate_chaos_token.sh`, `export_state_machines.py` |
 | `docs/explorations/` | Explore spikes (ChromaDB on EFS; concurrency) |
 | `docs/decisions/` | Brief, compliance, NFRs, risks, backlog, agent spec, ADRs |
-| `spike/` | Explore code (reference only) |
+| *(removed)* `spike/` | Explore experiment code, moved out of the repo. Still in git history: `git show 3242c2e:spike/efs-chroma/stack.py` |
 
 | ADR | Decision |
 |---|---|

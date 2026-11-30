@@ -1,5 +1,7 @@
 # Explore Phase Summary: Memory-Backed Personal Chief of Staff (ADV08)
 
+> **Note:** the experiment code referenced below (`spike/efs-chroma/`) was moved out of this repository after Explore. It is preserved in git history: `git show 3242c2e:spike/efs-chroma/<file>`, or `git checkout 3242c2e -- spike` to restore it.
+
 **Owner:** Siva Yerasi · **Mode:** solo · **AWS account:** 705229834629 (`infinitra-build`, us-east-1)
 **Date:** 2026-11-29 · **Status:** Explore complete. Storage design chosen (pending your pick of option A–D).
 

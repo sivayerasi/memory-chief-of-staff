@@ -6,7 +6,5 @@ __pycache__/
 cdk.out/
 .env
 .DS_Store
-spike/**/.venv/
-spike/**/cdk.out/
 test-output/
 node_modules/
