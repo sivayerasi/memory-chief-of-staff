@@ -16,11 +16,12 @@ An AI assistant for a busy person. It tracks multi-day tasks, remembers facts ac
 4. [Follow-ups and the frequency cap](#4-follow-ups-and-the-frequency-cap)
 5. [Tools](#5-tools)
 6. [Reliability and guardrails (Day 4)](#6-reliability-and-guardrails-day-4)
-7. [Deploy](#7-deploy)
-8. [Demo steps](#8-demo-steps)
-9. [Tests and evidence](#9-tests-and-evidence)
-10. [Known limits](#10-known-limits)
-11. [Repository layout and design records](#11-repository-layout-and-design-records)
+7. [Stretch: orchestration, chaos, observability](#7-stretch-orchestration-chaos-observability)
+8. [Deploy](#8-deploy)
+9. [Demo steps](#9-demo-steps)
+10. [Tests and evidence](#10-tests-and-evidence)
+11. [Known limits](#11-known-limits)
+12. [Repository layout and design records](#12-repository-layout-and-design-records)
 
 ---
 
@@ -117,7 +118,7 @@ Live result: two sweeps at the same moment → exactly 1 email. Another sweep in
 
 ## 5. Tools
 
-The five spec tools keep their **required** inputs exactly as specified. Optional extras let Claude label in the same call (one fewer Claude request; see [Known limits](#10-known-limits)).
+The five spec tools keep their **required** inputs exactly as specified. Optional extras let Claude label in the same call (one fewer Claude request; see [Known limits](#11-known-limits)).
 
 | Tool | Required input | Optional | Store |
 |---|---|---|---|
@@ -140,11 +141,36 @@ The five spec tools keep their **required** inputs exactly as specified. Optiona
 | **Max iterations** | Step Functions `Choice` loops `AgentTurn` while `turns < max_turns` (5). At the cap → `Escalate`: reply "I'm stuck… what next?", touched tasks marked `blocked`, audited. A request may *lower* its own cap (1–5), never raise it. | Live: turn cap scenario. Unit: 5-turn loop. |
 | **Error recovery** | Memory miss → "no record yet". Memory/tool down → `unavailable`, Claude says it couldn't check. Claude throttled → retries with backoff until a 25 s deadline, then a friendly degraded reply. Retry/Catch on every state. | Live: memory miss. Unit: unavailable, tool failure, throttling. |
 | **Guardrails** | Input validated (`user_id` pattern, message 1–2000 chars). Prompt allows only facts from memory. Grounding guard replaces unsupported claims. No outside names or prices unless asked. Fresher fact only. | Unit: guard blocks "Ravi is in Delhi". |
-| **Audit log** | DynamoDB `siva-cos-audit`: per message, memory types + reason, hit/miss per type, each tool with memory type, turns, escalation, guard. Sweep: each claim/skip/email. | Live: audit tables in the reliability transcript. |
+| **Audit log** | DynamoDB `siva-cos-audit`: per message, memory types + reason, hit/miss per type, each tool with memory type, turns, escalation, guard. Sweep: each claim/skip/email. **Failed requests are logged too** (`chat_failed`, `sweep_failed`). | Live: audit tables in the reliability transcript; chaos test shows failed requests logged. |
 
 ---
 
-## 7. Deploy
+## 7. Stretch: orchestration, chaos, observability
+
+### Step Functions with Retry / Catch (+4)
+Both workflows run in Step Functions. In the deployed definitions, **every Task state has Retry and Catch** (chat: 9 of 9, sweep: 6 of 6). Exported with `scripts/export_state_machines.py` to `docs/evidence/step-functions.md`.
+- Chat catch path: any failed step goes to `AuditFailure` (writes a `chat_failed` audit record), then replies "Sorry, I couldn't complete that… I haven't guessed anything." If even that fails, a static reply is returned.
+- Sweep catch path: any failed step goes to `AuditSweepFailure` (writes a `sweep_failed` record). The execution ends cleanly.
+- Claude throttling is retried inside the Lambda up to a 25 s request deadline (not re-retried by Step Functions, which could overrun the 30 s API limit).
+
+### Chaos depth (+3)
+A request can ask for a fault at a named step. The rules must still hold.
+- **Faults** (chat): `route`, `fetch_memory`, `memory_lambda`, `agent_turn`, `guard`, `audit`, and every tool (`tool:save_fact`, …). **Faults** (sweep): `list_due_tasks`, `claim_task`, `group_by_user`, `send_digest`, `audit_sweep`.
+- **Security:** the site has no login, so faults are accepted **only with a secret token** (Secrets Manager `siva-cos/chaos-token`). Without it, `faults` is ignored. The Lambda re-reads the secret every 30 s.
+- **Token rotation:** Step Functions records request input, so the token appears in its logs. `scripts/run_gate2.sh` therefore **rotates the token after every chaos run** (`scripts/rotate_chaos_token.sh`), which makes any logged value useless.
+- **Invariants checked live (`tests/integration/test_chaos_live.py`, 9/9 pass):** with Ravi Pune → Mumbai stored, the reply is always Mumbai with the change note, or an honest "couldn't check" / degraded reply. It is never Pune as current, never mixed, never a crash, and always audited. A failed `save_fact` leaves Mumbai current. In the sweep, a failure at any step never produces a duplicate email, and every failure is logged.
+
+### CloudWatch dashboard and alarms (+1)
+- Metrics are emitted as CloudWatch **Embedded Metric Format** log lines (namespace `SivaCos/ChiefOfStaff`): `ChatCompleted`, `ChatDegraded`, `ChatLatencyMs`, `ChatTurns`, `MemoryMiss`, `MemoryUnavailable`, `RouteFallback`, `Escalation`, `GuardReplaced`, `FollowupClaimed`, `FollowupSkippedWindow`, `FollowupSkippedTotalCap`, `FollowupEmailSent`, `FollowupEmailFailed`, `SweepFailed`.
+- **Dashboard** `siva-cos-chief-of-staff` (link in the `DashboardUrl` stack output): chat volume and degraded replies, latency p50/p95 against the 10 s and 30 s lines, memory misses, guardrails, follow-up cap activity, Lambda and Step Functions health, alarm status.
+- **3 alarms** email `sivayerasi2@gmail.com` through SNS: chat executions failed/timed out, Lambda errors ≥ 5 in 5 min, degraded replies ≥ 3 in 5 min. AWS sends a one-time subscription confirmation email, so click its link once.
+
+### Load depth (+2): not claimed
+A 5-user load test needs a higher Claude quota than the account's 10 requests/minute (see [Known limits](#11-known-limits)). Memory behaviour under concurrency was tested during Explore (`docs/explorations/002-…`): 10 users, 30/30 facts saved, 0 missing, 0 leaked.
+
+---
+
+## 8. Deploy
 
 ### Prerequisites
 - AWS SSO access to account `705229834629` (profile `infinitra-build`)
@@ -169,16 +195,16 @@ cdk deploy SivaCosChiefOfStaff
 ```
 
 - `infra/app.py` pins the account and region, so CDK refuses to deploy anywhere else.
-- Outputs: `AppUrl` (the demo link), `ApiUrl`, `ChatStateMachineArn`, `SweepStateMachineArn`, `AuditTable`.
+- Outputs: `AppUrl` (the demo link), `ApiUrl`, `ChatStateMachineArn`, `SweepStateMachineArn`, `AuditTable`, `DashboardUrl`, `ChaosSecretArn`.
 - A warm-up custom resource calls the memory Lambda once per deploy, so no user pays the first ChromaDB start.
-- Fresh deploy time: see [Tests and evidence](#9-tests-and-evidence). The 1.7 GB memory image is cached in ECR after the first push.
+- Fresh deploy time: see [Tests and evidence](#10-tests-and-evidence). The 1.7 GB memory image is cached in ECR after the first push.
 - Keep the Mac awake during long deploys (`caffeinate -i cdk deploy …`); sleep interrupts the image upload.
 
 **Tear down:** `cdk destroy SivaCosChiefOfStaff` deletes everything, including all data (~20 min, because VPC Lambda network interfaces release slowly).
 
 ---
 
-## 8. Demo steps
+## 9. Demo steps
 
 Open `AppUrl`, enter a user id (e.g. `demo-siva`), and send these one at a time. The line under each reply shows the memory used, hit/miss, and tools.
 
@@ -206,46 +232,53 @@ aws dynamodb query --table-name siva-cos-audit --key-condition-expression "user_
 
 ---
 
-## 9. Tests and evidence
+## 10. Tests and evidence
 
 | Command | What it checks |
 |---|---|
-| `.venv/bin/pytest` | 66 unit tests, no AWS: routing, reconciliation (incl. **real ChromaDB** supersede/recall), guard, turn cap, memory miss/unavailable, throttling, sweep cap (incl. 5 racing claims → 1 winner) |
+| `.venv/bin/pytest` | **82 unit tests**, no AWS: routing, reconciliation (incl. **real ChromaDB** supersede/recall), guard, turn cap, memory miss/unavailable, throttling, sweep cap (incl. 5 racing claims → 1 winner), chaos token gating and rotation |
 | `scripts/run_gate2.sh` | Live Gate 2: conflict reconciliation (3 scenarios × 3 runs + unrelated fact) and follow-up cap (concurrent sweeps, window, total cap) |
 | `GATE2_TESTS=tests/integration/test_reliability.py scripts/run_gate2.sh` | Live Day-4 + cross-session resume transcript |
+| `GATE2_TESTS=tests/integration/test_chaos_live.py scripts/run_gate2.sh` | Live chaos: faults at every chat and sweep step (rotates the chaos token afterwards) |
+| `.venv/bin/python scripts/export_state_machines.py` | Exports the deployed state machines with Retry/Catch per state |
 
-Live tests pace messages ~20 s apart because of the Bedrock quota (see below).
+Live tests pace messages ~20 s apart because of the Bedrock quota (see [Known limits](#11-known-limits)). They send a few real emails to the verified demo address.
 
 | Evidence file (`docs/evidence/`) | Content |
 |---|---|
 | `gate2-conflict-*.json` | 10/10 live passes: fresher fact wins with a note, never mixed, audit shows long-term |
 | `gate2-followup-cap-*.json` | 3/3: concurrent sweeps → 1 email; window cap; total cap after 3 |
 | `reliability-*.md` / `.json` | Readable transcript: cross-session resume, memory miss, turn-cap escalation, audit tables |
+| `chaos-*.json` | 9/9: invariants hold with a fault injected at every chat step and every sweep step |
+| `step-functions.md` | Deployed state machines: every Task state has Retry and Catch |
 | `step2-live-check.json` | First end-to-end check (Pune → Mumbai, no record yet, task creation) |
-| `fresh-deploy-*.md` | Timed `cdk destroy` + `cdk deploy` from scratch, then tests |
+
+**Not yet done:** a timed fresh deploy (`cdk destroy`, then `cdk deploy` from an empty account) and the 5-user load test (needs a higher Claude quota). `cdk deploy` has been run from scratch once (first deploy, ~17 min with a cold image upload) and as in-place updates many times.
 
 ---
 
-## 10. Known limits
+## 11. Known limits
 
 - **Bedrock quota:** Claude Sonnet 4.6 is limited to **10 requests/minute for the whole account** (shared; quota `L-00FF3314`, adjustable). A message uses 2–4 requests, so roughly 3 messages/minute. Mitigations: labels inline in tool calls, deadline-aware retries, graceful degraded replies. A 5-user load test needs a quota increase.
 - **SES sandbox:** follow-ups go to the verified demo address only.
-- **Unauthenticated demo** (spec): anyone who knows a user id can see that user's tasks. Test data only; the page says so.
+- **Unauthenticated demo** (spec): anyone who knows a user id can see that user's tasks. Test data only; the page says so. The API is throttled (5 req/s).
 - **ChromaDB single writer:** heavy bursts queue (~0.5–1 s per memory call). Switch to a Chroma server on EC2 if p95 > 10 s (ADR-001 review trigger).
-- **Cold start:** about 3.7 s extra on the first memory call after idle.
+- **Cold start:** about 3.7 s extra on the first memory call after idle. A warm-up runs on every deploy.
+- **Chaos token in logs:** fault injection needs a secret token that Step Functions records in its logs. It is rotated after every chaos run, and the Lambda re-reads it every 30 s.
+- **Alarm email:** AWS sends a one-time confirmation to the alarm address; alarms stay silent until it is clicked.
 
 ---
 
-## 11. Repository layout and design records
+## 12. Repository layout and design records
 
 | Path | What |
 |---|---|
-| `infra/` | CDK app: `data.py`, `memory.py`, `orchestration.py`, `api.py`, `web.py` |
-| `src/steps/` | Steps Lambda: `actions/` (one per state), `tools/`, `clients/`, `prompts/`, `reconcile.py`, `runner.py` (local state-machine runner) |
+| `infra/` | CDK app: `data.py`, `memory.py`, `orchestration.py`, `api.py`, `web.py`, `observability.py` |
+| `src/steps/` | Steps Lambda: `actions/` (one per state), `tools/`, `clients/`, `prompts/`, `reconcile.py`, `faults.py` (token-gated chaos), `metrics.py` (CloudWatch EMF), `runner.py` (local state-machine runner) |
 | `src/memory/` | Memory Lambda container (ChromaDB 1.5.9 on EFS) |
 | `web/index.html` | UI: user id, message, open-tasks panel, demo notice |
 | `tests/unit/`, `tests/integration/` | Unit tests (moto, fake Claude, real ChromaDB); live tests |
-| `scripts/run_gate2.sh` | Runs live tests against the deployed stack and saves evidence |
+| `scripts/` | `run_gate2.sh` (live tests + evidence), `rotate_chaos_token.sh`, `export_state_machines.py` |
 | `docs/explorations/` | Explore spikes (ChromaDB on EFS; concurrency) |
 | `docs/decisions/` | Brief, compliance, NFRs, risks, backlog, agent spec, ADRs |
 | `spike/` | Explore code (reference only) |
@@ -257,6 +290,6 @@ Live tests pace messages ~20 s apart because of the Bedrock quota (see below).
 | 003 | Fresher fact: labels on save, code picks newest, drift safety net |
 | 004 | Follow-up cap via claim-first conditional update |
 | 005 | Step Functions for chat and sweep |
-| 006–016 | Episodes, tables, sessions, escalation, embeddings, tests, observability, chaos, cost guards, tooling |
+| 006–016 | Episodes, tables, sessions, escalation, embeddings, tests, observability (013), chaos (014), cost guards, tooling |
 | 011 | Private S3 + CloudFront, API under `/api` |
 | 017 | Extra tools `create_task` / `complete_task` |
