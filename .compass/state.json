@@ -178,7 +178,7 @@
         "4": "done: follow-up sweep live, cap proven",
         "5": "done: reliability evidence live (resume, miss, turn cap, audit)",
         "6": "done except fresh-deploy rehearsal (user declined destroy for now): README, warm-up, prompt fix deployed in place",
-        "7": "stretch"
+        "7": "stretch: step functions evidence, chaos (9/9 live), cloudwatch dashboard+alarms done; load test blocked on Bedrock quota"
       },
       "deployed": {
         "stack": "SivaCosChiefOfStaff",
@@ -188,7 +188,13 @@
       "deferred": [
         "fresh-deploy rehearsal (cdk destroy + cdk deploy) before submission"
       ],
-      "github": "https://github.com/sivayerasi/memory-chief-of-staff (public)"
+      "github": "https://github.com/sivayerasi/memory-chief-of-staff (public)",
+      "stretch": {
+        "step_functions": "done",
+        "chaos": "done",
+        "cloudwatch": "done (alarm email must be confirmed)",
+        "load_5_users": "blocked: Bedrock Sonnet 4.6 quota 10 req/min"
+      }
     }
   }
 }

@@ -1,8 +1,10 @@
 """Turn cap reached: stop, mark touched tasks blocked, ask the user (ADR-009). No email."""
+import metrics
 from tools.tasks import block_task
 
 
 def run(state: dict, deps) -> dict:
+    metrics.emit("Escalation")
     turns = int(state.get("turns", 0))
     reason = f"assistant stopped after {turns} planning steps"
     blocked = []

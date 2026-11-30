@@ -8,9 +8,10 @@ One digest email per user per sweep. SES sandbox: emails go to the verified demo
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import metrics
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
-from faults import maybe_fail
+from faults import SWEEP_FAULTS, accept_faults, maybe_fail
 from util import now_iso, plain
 
 DUE_STATUSES = ("open", "blocked")
@@ -34,7 +35,8 @@ def _audit(deps, user_id: str, kind: str, **fields) -> None:
 
 def list_due_tasks(state: dict, deps) -> dict:
     """Open/blocked tasks due now or earlier. Optional `user_ids` limits the sweep (used by tests)."""
-    maybe_fail("list_due_tasks", state)
+    faults = accept_faults(state, deps, SWEEP_FAULTS)
+    maybe_fail("list_due_tasks", {"faults": faults})
     now = now_iso()
     only = set(state.get("user_ids") or [])
     found = []
@@ -46,13 +48,16 @@ def list_due_tasks(state: dict, deps) -> dict:
         )
         for item in resp.get("Items", []):
             if not only or item["user_id"] in only:
-                found.append({k: plain(item[k]) for k in TASK_FIELDS if k in item})
-    return {"started_at": now, "user_ids": sorted(only), "tasks": found[:MAX_TASKS_PER_SWEEP]}
+                task = {k: plain(item[k]) for k in TASK_FIELDS if k in item}
+                task["faults"] = faults
+                found.append(task)
+    return {"started_at": now, "user_ids": sorted(only), "faults": faults, "tasks": found[:MAX_TASKS_PER_SWEEP]}
 
 
 def claim_task(task: dict, deps) -> dict:
     """Atomic claim. Succeeds at most once per window, and at most FOLLOWUP_MAX_TOTAL times ever."""
     s = deps.settings
+    maybe_fail("claim_task", task)  # before the update: a failed claim never sends anything
     now = datetime.now(UTC)
     cutoff = (now - timedelta(seconds=s.followup_window_seconds)).isoformat(timespec="milliseconds")
     result = {k: task.get(k) for k in ("user_id", "task_id", "title", "due_at")}
@@ -85,13 +90,17 @@ def claim_task(task: dict, deps) -> dict:
         else:
             reason = "window"
         result.update(claimed=False, reason=reason, followup_count=count)
+    metrics.emit({"claimed": "FollowupClaimed", "window": "FollowupSkippedWindow",
+                  "total_cap": "FollowupSkippedTotalCap"}.get(result["reason"], "FollowupSkippedNotOpen"))
     _audit(deps, task["user_id"], "followup_claim", task_id=task["task_id"], claimed=result["claimed"],
            reason=result["reason"], followup_count=result["followup_count"])
     return result
 
 
 def group_by_user(state: dict, deps) -> dict:
+    maybe_fail("group_by_user", state)
     claims = state.get("claims") or []
+    faults = state.get("faults") or []
     by_user: dict[str, list[dict]] = {}
     for c in claims:
         if c.get("claimed"):
@@ -99,8 +108,9 @@ def group_by_user(state: dict, deps) -> dict:
                 {k: c.get(k) for k in ("task_id", "title", "due_at", "followup_count")})
     return {
         "started_at": state.get("started_at"),
+        "faults": faults,
         "claims": claims,
-        "digests": [{"user_id": u, "tasks": t} for u, t in sorted(by_user.items())],
+        "digests": [{"user_id": u, "tasks": t, "faults": faults} for u, t in sorted(by_user.items())],
     }
 
 
@@ -130,12 +140,14 @@ def send_digest(digest: dict, deps) -> dict:
         result = {"user_id": user_id, "sent": True, "task_ids": task_ids, "message_id": resp.get("MessageId")}
     except Exception as exc:  # noqa: BLE001 - errs toward NOT nagging: no resend inside the window
         result = {"user_id": user_id, "sent": False, "task_ids": task_ids, "error": type(exc).__name__}
+    metrics.emit("FollowupEmailSent" if result["sent"] else "FollowupEmailFailed")
     _audit(deps, user_id, "followup_email", sent=result["sent"], task_ids=task_ids,
            message_id=result.get("message_id", ""), error=result.get("error", ""))
     return result
 
 
 def audit_sweep(state: dict, deps) -> dict:
+    maybe_fail("audit_sweep", state)
     claims = state.get("claims") or []
     sent = state.get("sent") or []
     summary = {
@@ -148,4 +160,20 @@ def audit_sweep(state: dict, deps) -> dict:
         "emails_failed": sum(1 for e in sent if not e.get("sent")),
     }
     _audit(deps, "_system", "sweep", **summary)
+    return summary
+
+
+def audit_sweep_failure(state: dict, deps) -> dict:
+    """Catch path for a failed sweep step: record it so no sweep failure goes unlogged."""
+    error = state.get("error") or {}
+    metrics.emit("SweepFailed")
+    summary = {
+        "failed": True,
+        "error": str(error.get("Error", "Unknown"))[:100],
+        "started_at": state.get("started_at") or now_iso(),
+        "faults": state.get("faults") or [],
+        "claimed": sum(1 for c in state.get("claims") or [] if c.get("claimed")),
+        "emails_sent": sum(1 for e in state.get("sent") or [] if e.get("sent")),
+    }
+    _audit(deps, "_system", "sweep_failed", **summary)
     return summary

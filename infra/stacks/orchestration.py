@@ -5,6 +5,7 @@ from aws_cdk import aws_events_targets as targets
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
+from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk import aws_stepfunctions as sfn
 from aws_cdk import aws_stepfunctions_tasks as tasks
 from constructs import Construct
@@ -35,6 +36,16 @@ class Orchestration(Construct):
         stack = Stack.of(self)
         ctx = self.node.try_get_context
 
+        # Chaos token (ADR-014): faults are only accepted from requests carrying this secret.
+        self.chaos_secret = secretsmanager.Secret(
+            self,
+            "ChaosToken",
+            secret_name="siva-cos/chaos-token",
+            description="Token that authorises fault injection in chaos tests (siva-cos)",
+            generate_secret_string=secretsmanager.SecretStringGenerator(exclude_punctuation=True, password_length=40),
+            removal_policy=RemovalPolicy.DESTROY,
+        )
+
         self.function = lambda_.Function(
             self,
             "StepsFunction",
@@ -58,6 +69,7 @@ class Orchestration(Construct):
                 "FOLLOWUP_WINDOW_SECONDS": str(ctx("followup_window_seconds") or 86400),
                 "FOLLOWUP_MAX_TOTAL": str(ctx("followup_max_total") or 3),
                 "TEST_MODE": str(ctx("test_mode") or "false"),
+                "CHAOS_SECRET_ARN": self.chaos_secret.secret_arn,
             },
             log_group=logs.LogGroup(
                 self,
@@ -83,6 +95,7 @@ class Orchestration(Construct):
     # ---------- permissions (CR-2, CR-3: IAM role only, least privilege) ----------
     def _grant(self, data: Data, memory_function: lambda_.IFunction, stack: Stack) -> None:
         fn = self.function
+        self.chaos_secret.grant_read(fn)
         for table in (data.tasks, data.episodes, data.audit, data.sessions):
             table.grant_read_write_data(fn)
         memory_function.grant_invoke(fn)
@@ -145,6 +158,10 @@ class Orchestration(Construct):
                 "error.$": "$.error.Error",
             },
         )
+        # Any failed step: log the failure (so no request goes unlogged), then reply honestly.
+        # If even that fails, fall back to the static reply above.
+        audit_failure = self._step("AuditFailure", "audit_failure", timeout_s=5)
+        audit_failure.add_catch(degraded, errors=["States.ALL"], result_path="$.auditFailureError")
 
         validate = self._step("Validate", "validate", timeout_s=5)
         route = self._step("Route", "route")
@@ -157,7 +174,7 @@ class Orchestration(Construct):
 
         validate.add_catch(invalid, errors=["InvalidInput"], result_path="$.error")
         for step in (validate, route, fetch, agent_turn, escalate, guard, audit, reply):
-            step.add_catch(degraded, errors=["States.ALL"], result_path="$.error")
+            step.add_catch(audit_failure, errors=["States.ALL"], result_path="$.error")
 
         loop = (
             sfn.Choice(self, "DoneOrTurnCap")
@@ -195,7 +212,10 @@ class Orchestration(Construct):
 
     # ---------- follow-up sweep: Standard (visible history) ----------
     def _sweep_state_machine(self) -> sfn.StateMachine:
-        failed = sfn.Pass(self, "SweepFailed", parameters={"failed": True, "error.$": "$.error.Error"})
+        failed = sfn.Pass(self, "SweepFailed", parameters={"failed": True, "logged": True})
+        audit_failure = self._step("AuditSweepFailure", "audit_sweep_failure", timeout_s=10)
+        audit_failure.add_catch(failed, errors=["States.ALL"], result_path="$.auditFailureError")
+        audit_failure.next(failed)
 
         list_due = self._step("ListDueTasks", "list_due_tasks")
         claim_each = sfn.Map(self, "ClaimEach", items_path="$.tasks", result_path="$.claims", max_concurrency=5)
@@ -206,7 +226,7 @@ class Orchestration(Construct):
         audit = self._step("AuditSweep", "audit_sweep", timeout_s=10)
 
         for state in (list_due, claim_each, group, send_each, audit):
-            state.add_catch(failed, errors=["States.ALL"], result_path="$.error")
+            state.add_catch(audit_failure, errors=["States.ALL"], result_path="$.error")
 
         list_due.next(claim_each)
         claim_each.next(group)

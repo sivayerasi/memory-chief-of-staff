@@ -5,6 +5,7 @@ or "unavailable" (lookup failed: degrade gracefully, never crash).
 Existing fact labels and episode keys are included so Claude can reuse them inside
 save_fact / store_episode calls without a separate labelling request.
 """
+import metrics
 from faults import maybe_fail
 from reconcile import format_facts
 from tools import list_open_tasks
@@ -38,6 +39,9 @@ def run(state: dict, deps) -> dict:
             memory[memory_type] = {"status": "hit" if items else "miss", "items": items, **extra}
         except Exception as exc:  # noqa: BLE001 - a memory failure degrades, it never crashes the chat
             memory[memory_type] = {"status": "unavailable", "items": [], "error": type(exc).__name__}
+        status = memory[memory_type]["status"]
+        if status != "hit":
+            metrics.emit("MemoryMiss" if status == "miss" else "MemoryUnavailable")
     state["memory"] = memory
     return state
 

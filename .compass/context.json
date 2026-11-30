@@ -507,6 +507,7 @@
     "Tool kills background commands after 2 min: run deploys in foreground (30 min cap) under caffeinate",
     "HttpStepFunctionsIntegration default mapping omits Input: set Input=$request.body",
     "python.org macOS Python lacks CA bundle: use certifi in tests",
-    "Dockerfile: copy handler.py after model download so code edits don't re-upload 175 MB"
+    "Dockerfile: copy handler.py after model download so code edits don't re-upload 175 MB",
+    "Chaos token appears in Step Functions logs/history (input). Rotate after every chaos run (scripts/rotate_chaos_token.sh); Lambda re-reads secret every 30 s."
   ]
 }

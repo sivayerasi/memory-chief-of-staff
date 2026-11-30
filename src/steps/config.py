@@ -20,6 +20,7 @@ class Settings:
     followup_max_total: int = 3
     max_message_chars: int = 2000
     test_mode: bool = False
+    chaos_secret_arn: str | None = None
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -37,4 +38,5 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         followup_window_seconds=int(env.get("FOLLOWUP_WINDOW_SECONDS", "86400")),
         followup_max_total=int(env.get("FOLLOWUP_MAX_TOTAL", "3")),
         test_mode=env.get("TEST_MODE", "false").lower() == "true",
+        chaos_secret_arn=env.get("CHAOS_SECRET_ARN") or None,
     )

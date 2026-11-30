@@ -4,13 +4,11 @@ import time
 import uuid
 
 from errors import InvalidInput
+from faults import CHAT_FAULTS, TOOL_FAULTS, accept_faults
 from util import now_iso
 
 REQUEST_BUDGET_MS = 25_000
 USER_ID_RE = re.compile(r"^[A-Za-z0-9_.@-]{1,64}$")
-KNOWN_FAULTS = {"route", "fetch_memory", "memory_lambda", "agent_turn", "guard", "audit"}
-KNOWN_TOOL_FAULTS = {"tool:recall_facts", "tool:save_fact", "tool:recall_episodes", "tool:store_episode",
-                     "tool:list_open_tasks", "tool:create_task", "tool:complete_task"}
 
 
 def validate_user_id(value) -> str:
@@ -28,9 +26,7 @@ def run(state: dict, deps) -> dict:
     if len(message) > deps.settings.max_message_chars:
         raise InvalidInput(f"message must be at most {deps.settings.max_message_chars} characters")
 
-    faults = []
-    if deps.settings.test_mode:
-        faults = [f for f in state.get("faults") or [] if f in KNOWN_FAULTS | KNOWN_TOOL_FAULTS]
+    faults = accept_faults(state, deps, CHAT_FAULTS | TOOL_FAULTS)
 
     # A request may LOWER its own planning-turn cap (1..MAX_TURNS), never raise it.
     max_turns = deps.settings.max_turns

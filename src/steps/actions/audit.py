@@ -1,4 +1,7 @@
 """Audit log (memory type per query, tools, guard) + persist the turn to short-term memory."""
+import time
+
+import metrics
 from faults import maybe_fail
 from tools import sessions
 from util import now_iso
@@ -24,12 +27,19 @@ def run(state: dict, deps) -> dict:
         "escalated": bool(state.get("escalated", False)),
         "blocked_tasks": state.get("blocked_tasks", []),
         "guard": state.get("guard", {}),
+        "faults": state.get("faults", []),
         "created_at": now_iso(),
     }
     deps.ddb.Table(deps.settings.audit_table).put_item(Item=item)
 
     sessions.append(state["user_id"], "user", state["message"], deps)
     sessions.append(state["user_id"], "assistant", state.get("answer", ""), deps)
+
+    metrics.emit("ChatCompleted")
+    metrics.emit("ChatTurns", int(state.get("turns", 0)), "None")
+    if state.get("deadline_ms"):
+        started_ms = state["deadline_ms"] - 25_000
+        metrics.emit("ChatLatencyMs", max(0, int(time.time() * 1000) - started_ms), "Milliseconds")
 
     state["audited"] = True
     state.pop("messages", None)  # not needed after this point; keeps the payload small

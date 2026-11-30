@@ -12,6 +12,7 @@ class Deps:
     memory: Any
     ddb: Any  # boto3 DynamoDB resource
     ses: Any  # boto3 sesv2 client
+    secrets: Any = None  # boto3 secretsmanager client (chaos token only)
 
 
 _deps: Deps | None = None
@@ -44,6 +45,7 @@ def build_deps(settings: Settings) -> Deps:
         ),
         ddb=boto3.resource("dynamodb", region_name=settings.region),
         ses=boto3.client("sesv2", region_name=settings.region),
+        secrets=boto3.client("secretsmanager", region_name=settings.region),
     )
 
 

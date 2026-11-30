@@ -1,4 +1,5 @@
 """Route step: Claude states which memory the query needs (forced tool), code validates (ADR-002)."""
+import metrics
 from errors import BedrockThrottled
 from faults import maybe_fail
 from util import load_prompt
@@ -20,8 +21,8 @@ ROUTE_SCHEMA = {
 
 
 def run(state: dict, deps) -> dict:
-    maybe_fail("route", state)
     try:
+        maybe_fail("route", state)  # inside the try: a broken router degrades to "consult all memory"
         result = deps.bedrock.forced_tool(
             load_prompt("route.md"),
             state["message"],
@@ -41,6 +42,8 @@ def run(state: dict, deps) -> dict:
             memory.append(item)
     if not memory:
         memory, fallback = list(MEMORY_TYPES), True
+    if fallback:
+        metrics.emit("RouteFallback")
 
     state["route"] = {
         "memory": memory,

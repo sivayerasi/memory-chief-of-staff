@@ -24,5 +24,15 @@ export CHIEF_URL SWEEP_ARN
 echo "Testing $CHIEF_URL (account $account)"
 
 # shellcheck disable=SC2086 # word-splitting of the test list is intended
+set +e
 .venv/bin/pytest ${GATE2_TESTS:-tests/integration/test_gate2_conflict.py tests/integration/test_gate2_followup_cap.py} \
   -v -s -rs "$@"
+status=$?
+set -e
+
+# Chaos tests send the token inside requests, which Step Functions records in its logs. Rotate it so
+# any logged value is dead.
+if [[ "${GATE2_TESTS:-}" == *chaos* ]]; then
+  scripts/rotate_chaos_token.sh
+fi
+exit $status
