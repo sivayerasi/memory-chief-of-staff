@@ -177,14 +177,18 @@
         "3": "done: Gate 2 conflict 10/10 + cap 3/3 live",
         "4": "done: follow-up sweep live, cap proven",
         "5": "done: reliability evidence live (resume, miss, turn cap, audit)",
-        "6": "readme+fresh deploy",
+        "6": "done except fresh-deploy rehearsal (user declined destroy for now): README, warm-up, prompt fix deployed in place",
         "7": "stretch"
       },
       "deployed": {
         "stack": "SivaCosChiefOfStaff",
         "app_url": "https://d19wm7q8w59khh.cloudfront.net",
         "at": "2026-11-29T15:11:03Z"
-      }
+      },
+      "deferred": [
+        "fresh-deploy rehearsal (cdk destroy + cdk deploy) before submission",
+        "push to GitHub"
+      ]
     }
   }
 }

@@ -32,15 +32,6 @@
       "id": "load-test-5-users",
       "what": "Re-run 5-user concurrent test against the real stack",
       "source": "docs/explorations/002-chromadb-efs-concurrent-users.md"
-    },
-    {
-      "id": "memory-warmup",
-      "what": "First request after a fresh deploy took 25.6s (memory Lambda cold + first ChromaDB init on EFS). Add post-deploy warm-up (invoke memory count) and consider EventBridge keep-warm ping; verify < 30s on fresh deploy",
-      "source": "docs/evidence/step2-live-check.json"
-    },
-    {
-      "id": "prompt-general-knowledge",
-      "what": "Resume reply named specific hotels (The Imperial, ...) from general knowledge, not memory. Tighten system prompt: no specific external names/prices unless user asks; fix escalation grammar ('1 planning step', '1 task')"
     }
   ],
   "patterns": [
