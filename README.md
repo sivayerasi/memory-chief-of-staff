@@ -397,7 +397,7 @@ Base URL is `AppUrl` (CloudFront). All calls go through `/api/*`.
 
 | Resource | Name | Notes |
 |---|---|---|
-| Lambda (chat + tasks API) | `siva-cos-steps` | Python 3.12, arm64, 512 MB, 29 s |
+| Lambda (chat + tasks API) | `siva-cos-chat` | Python 3.12, arm64, 512 MB, 29 s |
 | Lambda (follow-ups) | `siva-cos-followups` | 512 MB, 300 s |
 | Lambda (memory) | `siva-cos-memory` | container, arm64, 2048 MB, 60 s, in VPC, reserved concurrency 1 |
 | DynamoDB | `siva-cos-tasks` (GSI `by_status_due`), `siva-cos-episodes`, `siva-cos-audit`, `siva-cos-sessions` | on-demand; sessions use TTL `expires_at` |

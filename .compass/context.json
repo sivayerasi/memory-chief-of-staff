@@ -322,7 +322,7 @@
     }
   },
   "boundaries": {
-    "chat": "API GW HTTP API -> chat Lambda (siva-cos-steps, 29 s) running workflow.run_chat -> memory Lambda (VPC)",
+    "chat": "API GW HTTP API -> chat Lambda (siva-cos-chat, 29 s) running workflow.run_chat -> memory Lambda (VPC)",
     "sweep": "EventBridge -> follow-up Lambda (siva-cos-followups, 5 min) running workflow.run_sweep",
     "adr": "ADR-018 (supersedes ADR-005)"
   },

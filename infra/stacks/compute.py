@@ -1,6 +1,6 @@
 """The two Lambda functions, their permissions, and the hourly follow-up schedule (ADR-018).
 
-- chat function  (`siva-cos-steps`):      API Gateway calls it for POST /api/chat and GET /api/tasks. 29 s limit.
+- chat function  (`siva-cos-chat`):      API Gateway calls it for POST /api/chat and GET /api/tasks. 29 s limit.
 - follow-up function (`siva-cos-followups`): EventBridge calls it every hour. Needs more time (5 min).
 Both run the same code (src/app); each gets only the permissions it uses (CR-3).
 """
@@ -56,8 +56,7 @@ class Compute(Construct):
             "CHAOS_SECRET_ARN": self.chaos_secret.secret_arn,
         }
 
-        # The chat function keeps its original ids ("StepsFunction", "StepsLogs") so CloudFormation updates it in place.
-        self.function = self._function("StepsFunction", "siva-cos-steps", CHAT_TIMEOUT_SECONDS, env, logs_id="StepsLogs")
+        self.function = self._function("ChatFunction", "siva-cos-chat", CHAT_TIMEOUT_SECONDS, env, logs_id="ChatLogs")
         self.sweep_function = self._function(
             "FollowupsFunction", "siva-cos-followups", int(Duration.minutes(SWEEP_TIMEOUT_MINUTES).to_seconds()), env
         )

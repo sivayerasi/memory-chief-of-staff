@@ -4,7 +4,7 @@ Two workflows run **inside the Lambdas**, in plain code (`src/app/workflow.py`, 
 
 | Workflow | Starts when | Runs in | Time limit |
 |---|---|---|---|
-| **Chat** | The browser sends `POST /api/chat` | Chat Lambda `siva-cos-steps` (the page waits for the reply) | 29 s (API Gateway allows 30 s). Work budget 22 s. |
+| **Chat** | The browser sends `POST /api/chat` | Chat Lambda `siva-cos-chat` (the page waits for the reply) | 29 s (API Gateway allows 30 s). Work budget 22 s. |
 | **Follow-up sweep** | EventBridge timer, every hour (at :33) | Follow-up Lambda `siva-cos-followups` | 5 min |
 
 ---
