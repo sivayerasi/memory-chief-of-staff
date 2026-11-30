@@ -1,6 +1,6 @@
 # Project Brief: Memory-Backed Personal Chief of Staff (ADV08)
 
-**Date**: 2026-11-29 | **Author**: Siva Yerasi | **Status**: Draft
+**Date**: 2026-11-29 | **Author**: Siva Yerasi | **Status**: Final (updated 2026-11-30)
 
 ## Problem
 
@@ -70,8 +70,9 @@ None. Course assignment (Infinitra Studio, Week 7, ADV08). "Value" is the grade.
 
 ## Open Questions
 
-- Submission deadline?
-- Storage design: A (EFS, one copy) or C (Chroma server on EC2)? Stretch load test favours C.
+- Submission deadline: unknown.
+- ~~Storage design A (EFS) or C (EC2)?~~ **Resolved:** A, see `adr/ADR-001-chromadb-hosting.md`.
+- Load test (stretch, +2): not attempted; needs a higher Bedrock quota than the account's 10 requests/minute.
 
 ## Next Step
 

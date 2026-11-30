@@ -1,6 +1,6 @@
 # Agent Specification
 
-**Date**: 2026-11-29 | **Author**: Siva Yerasi | **Status**: Draft (filled from ADV08 spec; review in Decide)
+**Date**: 2026-11-29 | **Author**: Siva Yerasi | **Status**: Implemented (see README and ADR-002, ADR-009, ADR-017)
 
 ## Architecture
 
@@ -28,6 +28,8 @@
 | `recall_episodes` | Outcomes of past actions | `action: string` | No | n/a | "no record yet", logged |
 | `store_episode` | Save action + outcome + success | `action`, `outcome`, `success: bool` | Writes DynamoDB | No | Retry, then report |
 | `list_open_tasks` | Unresolved tasks for a user | `user_id: string` | No | n/a | Empty list + note |
+
+> **Added after Decide (ADR-017):** `create_task(title, due_at?)` and `complete_task(task_id)`, so tasks can be created and closed. The five spec tools keep their required inputs; `save_fact` and the episode tools also accept optional labels / `action_key`. Lookups are limited to the memory types the router chose.
 
 ## State & Routing
 
