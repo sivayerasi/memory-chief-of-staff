@@ -182,8 +182,8 @@
       },
       "deployed": {
         "stack": "SivaCosChiefOfStaff",
-        "app_url": "https://d19wm7q8w59khh.cloudfront.net",
-        "at": "2026-11-29T15:11:03Z"
+        "app_url": "https://d1niop68xfnw8l.cloudfront.net",
+        "at": "2026-12-01T00:00:00Z"
       },
       "deferred": [
         "fresh-deploy rehearsal (cdk destroy + cdk deploy) before submission"
