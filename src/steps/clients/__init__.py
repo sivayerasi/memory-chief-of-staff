@@ -31,7 +31,7 @@ def build_deps(settings: Settings) -> Deps:
             boto3.client(
                 "bedrock-runtime",
                 region_name=settings.region,
-                config=Config(read_timeout=20, retries={"max_attempts": 1, "mode": "standard"}),
+                config=Config(read_timeout=12, retries={"max_attempts": 1, "mode": "standard"}),
             ),
             settings.model_id,
         ),
@@ -39,7 +39,7 @@ def build_deps(settings: Settings) -> Deps:
             boto3.client(
                 "lambda",
                 region_name=settings.region,
-                config=Config(read_timeout=20, retries={"max_attempts": 1, "mode": "standard"}),
+                config=Config(read_timeout=15, retries={"max_attempts": 1, "mode": "standard"}),
             ),
             settings.memory_function,
         ),

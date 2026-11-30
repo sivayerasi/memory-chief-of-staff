@@ -33,7 +33,7 @@ One busy person delegating multi-day tasks and follow-ups. Unauthenticated demo,
 - README with architecture, memory-routing design, deploy and demo steps
 
 ### In Scope (stretch, after baseline passes)
-- Step Functions orchestration with `Retry` / `Catch` (+4)
+- ~~Step Functions orchestration with `Retry` / `Catch` (+4)~~ Dropped on 2026-11-30 (ADR-018); the workflows run inside the Lambdas
 - Chaos depth: invariant holds under failures injected at every step (+3)
 - Load depth: routing stable with ≥5 concurrent users (+2)
 - CloudWatch dashboards and alarms on emitted metrics (+1)

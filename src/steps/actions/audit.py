@@ -6,6 +6,8 @@ from faults import maybe_fail
 from tools import sessions
 from util import now_iso
 
+from actions.validate import REQUEST_BUDGET_MS
+
 
 def run(state: dict, deps) -> dict:
     maybe_fail("audit", state)
@@ -38,7 +40,7 @@ def run(state: dict, deps) -> dict:
     metrics.emit("ChatCompleted")
     metrics.emit("ChatTurns", int(state.get("turns", 0)), "None")
     if state.get("deadline_ms"):
-        started_ms = state["deadline_ms"] - 25_000
+        started_ms = state["deadline_ms"] - REQUEST_BUDGET_MS
         metrics.emit("ChatLatencyMs", max(0, int(time.time() * 1000) - started_ms), "Milliseconds")
 
     state["audited"] = True

@@ -28,7 +28,9 @@ async function load({ chat, tasks } = {}) {
         calls.push({ path: u.pathname, ...body });
         const out = await (chat ? chat(body) : { reply: "ok", memory_used: ["long_term"] });
         if (out instanceof Error) return { ok: false, status: out.status ?? 500, json: async () => ({}) };
-        return { ok: true, status: 200, json: async () => ({ status: "SUCCEEDED", output: JSON.stringify(out) }) };
+        // The chat Lambda returns the reply JSON directly; invalid input is HTTP 400.
+        const status = out.invalid ? 400 : 200;
+        return { ok: status === 200, status, json: async () => out };
       };
     },
   });
@@ -199,4 +201,20 @@ test("there are no example prompt suggestions on the page", async () => {
   const p = await load();
   assert.equal(p.document.querySelectorAll(".example, .examples").length, 0);
   assert.doesNotMatch(p.document.body.textContent, /Where is Ravi based\?/);
+});
+
+test("invalid input from the server (HTTP 400) shows the friendly message, not a crash", async () => {
+  const p = await load({ chat: async () => ({ invalid: true, reply: "Invalid input. Please send a user id and a message." }) });
+  p.setUser("u1");
+  await p.send("x");
+  assert.ok(p.document.querySelector(".msg.error"));
+  assert.match(p.log(), /Invalid input/);
+});
+
+test("a server crash (HTTP 502) becomes a friendly error and sending works again", async () => {
+  const p = await load({ chat: async () => Object.assign(new Error("502"), { status: 502 }) });
+  p.setUser("u1");
+  await p.send("x");
+  assert.match(p.log(), /The server had a problem \(502\)/);
+  assert.equal(p.$("send").disabled, false);
 });

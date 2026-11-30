@@ -4,7 +4,7 @@ from botocore.exceptions import ClientError
 from clients.bedrock import Bedrock
 from conftest import end_turn, tool_use
 from errors import BedrockThrottled
-from runner import run_chat
+from workflow import run_chat
 
 OK = {"output": {"message": {"role": "assistant", "content": [{"text": "hi"}]}}, "stopReason": "end_turn"}
 

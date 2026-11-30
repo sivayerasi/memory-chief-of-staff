@@ -8,8 +8,9 @@ import json
 
 import metrics
 from faults import maybe_fail
-from util import load_prompt
+from util import load_prompt, seconds_left
 
+GUARD_MIN_SECONDS = 6.0  # less time than this left: skip the Claude check and take the conservative path
 FACT_MEMORY = ("long_term", "episodic", "tasks")
 LABELS = {"long_term": "facts", "episodic": "past outcomes", "tasks": "tasks"}
 SCHEMA = {
@@ -41,6 +42,9 @@ def run(state: dict, deps) -> dict:
              and not state.get("tool_hits") and not state.get("escalated"))
     if risky and answer:
         try:
+            left = seconds_left(state)
+            if left is not None and left < GUARD_MIN_SECONDS:
+                raise TimeoutError("not enough time left for the grounding check")
             verdict = deps.bedrock.forced_tool(
                 load_prompt("grounding.md"),
                 json.dumps({"memory": {m: memory.get(m, {}).get("status") for m in needed}, "answer": answer}),

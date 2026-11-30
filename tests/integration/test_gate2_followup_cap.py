@@ -1,13 +1,12 @@
 """Gate 2 / R3 / R4: proactive follow-ups respect the frequency cap (no nagging), on the live stack.
 
-Runs the real sweep state machine, limited to test users (`user_ids` input), and sends real
+Runs the real follow-up Lambda, limited to test users (`user_ids` input), and sends real
 emails to the verified demo address (about 4 per run).
   1. Two sweeps started at the same moment -> exactly 1 follow-up for the task.
   2. Another sweep inside the cap window    -> 0 follow-ups ("window").
   3. After FOLLOWUP_MAX_TOTAL (3) follow-ups -> no more, ever ("total_cap").
 Time passing is simulated by moving `last_followup_at` back 2 days (no special test mode).
 """
-import json
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -16,14 +15,13 @@ from datetime import UTC, datetime, timedelta
 import boto3
 import pytest
 from boto3.dynamodb.conditions import Key
-from live import REGION, URL, Evidence, new_user
+from live import REGION, URL, Evidence, new_user, run_sweep_lambda
 
-SWEEP_ARN = os.environ.get("SWEEP_ARN", "")
+SWEEP_FUNCTION = os.environ.get("SWEEP_FUNCTION", "")
 TASKS_TABLE = os.environ.get("TASKS_TABLE", "siva-cos-tasks")
 AUDIT_TABLE = os.environ.get("AUDIT_TABLE", "siva-cos-audit")
-pytestmark = pytest.mark.skipif(not (URL and SWEEP_ARN), reason="CHIEF_URL / SWEEP_ARN not set")
+pytestmark = pytest.mark.skipif(not (URL and SWEEP_FUNCTION), reason="CHIEF_URL / SWEEP_FUNCTION not set")
 
-sfn = boto3.client("stepfunctions", region_name=REGION)
 ddb = boto3.resource("dynamodb", region_name=REGION)
 
 
@@ -54,14 +52,7 @@ def age_last_followup(user_id, task_id, days=2):
 
 
 def run_sweep(user_id: str) -> dict:
-    arn = sfn.start_execution(stateMachineArn=SWEEP_ARN, input=json.dumps({"user_ids": [user_id]}))["executionArn"]
-    for _ in range(120):
-        desc = sfn.describe_execution(executionArn=arn)
-        if desc["status"] != "RUNNING":
-            assert desc["status"] == "SUCCEEDED", desc
-            return json.loads(desc["output"])
-        time.sleep(1)
-    raise TimeoutError(arn)
+    return run_sweep_lambda(SWEEP_FUNCTION, {"user_ids": [user_id]})
 
 
 def emails_sent(user_id: str) -> list[dict]:

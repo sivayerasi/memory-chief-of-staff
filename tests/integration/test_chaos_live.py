@@ -15,17 +15,16 @@ from datetime import UTC, datetime, timedelta
 import boto3
 import pytest
 from boto3.dynamodb.conditions import Key
-from live import REGION, URL, Evidence, audit, chat, new_user
+from live import REGION, URL, Evidence, audit, chat, new_user, run_sweep_lambda
 
-SWEEP_ARN = os.environ.get("SWEEP_ARN", "")
-pytestmark = pytest.mark.skipif(not (URL and SWEEP_ARN), reason="CHIEF_URL / SWEEP_ARN not set")
+SWEEP_FUNCTION = os.environ.get("SWEEP_FUNCTION", "")
+pytestmark = pytest.mark.skipif(not (URL and SWEEP_FUNCTION), reason="CHIEF_URL / SWEEP_FUNCTION not set")
 
 CHAT_FAULTS = ["route", "fetch_memory", "memory_lambda", "agent_turn", "guard", "audit"]
 CHANGE_WORDS = re.compile(r"updat|chang|previous|earlier|used to|moved|relocat|instead|no longer|replac", re.IGNORECASE)
 HONEST = re.compile(r"couldn't|could not|unable|no record|haven't guessed|not able|try again", re.IGNORECASE)
 
 secrets = boto3.client("secretsmanager", region_name=REGION)
-sfn = boto3.client("stepfunctions", region_name=REGION)
 ddb = boto3.resource("dynamodb", region_name=REGION)
 lam = boto3.client("lambda", region_name=REGION)
 
@@ -105,11 +104,7 @@ def _sweep(user: str, token: str | None = None, fault: str | None = None) -> dic
     payload = {"user_ids": [user]}
     if fault:
         payload.update(faults=[fault], chaos_token=token)
-    arn = sfn.start_execution(stateMachineArn=SWEEP_ARN, input=json.dumps(payload))["executionArn"]
-    while (desc := sfn.describe_execution(executionArn=arn))["status"] == "RUNNING":
-        time.sleep(1)
-    assert desc["status"] == "SUCCEEDED", desc  # Catch keeps the execution itself green
-    return json.loads(desc["output"])
+    return run_sweep_lambda(SWEEP_FUNCTION, payload)  # failures are caught and logged inside; the call still succeeds
 
 
 def _emails(user: str) -> int:

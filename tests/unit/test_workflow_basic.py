@@ -1,6 +1,6 @@
-"""End-to-end walking skeleton through the local runner (same flow as the chat state machine)."""
+"""End-to-end walking skeleton through the workflow (workflow.py)."""
 from boto3.dynamodb.conditions import Key
-from runner import run_chat
+from workflow import run_chat
 
 
 def _audit_items(deps, user_id):

@@ -3,6 +3,7 @@ import json
 import os
 import ssl
 import time
+import urllib.error
 import urllib.request
 import uuid
 from datetime import UTC, datetime
@@ -11,6 +12,7 @@ from pathlib import Path
 import boto3
 import certifi
 from boto3.dynamodb.conditions import Key
+from botocore.config import Config
 
 URL = os.environ.get("CHIEF_URL", "").rstrip("/")
 REGION = os.environ.get("AWS_REGION", "us-east-1")
@@ -39,10 +41,13 @@ def chat(user_id: str, message: str, **extra) -> dict:
         headers={"content-type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=40, context=TLS) as resp:
-        data = json.loads(resp.read())
-    assert data.get("status") == "SUCCEEDED", data
-    out = json.loads(data["output"])
+    try:
+        with urllib.request.urlopen(req, timeout=40, context=TLS) as resp:
+            out = json.loads(resp.read())
+    except urllib.error.HTTPError as err:       # 400 = invalid input: the body is the friendly reply
+        if err.code != 400:
+            raise
+        out = json.loads(err.read())
     out.setdefault("tools_called", [])
     out.setdefault("memory_used", [])
     out.setdefault("memory_status", {})
@@ -85,3 +90,11 @@ class Evidence:
         path = EVIDENCE / f"{self.name}-{stamp}.json"
         path.write_text(json.dumps({"url": URL, "records": self.records}, indent=2, default=str))
         return path
+
+def run_sweep_lambda(function_name: str, payload: dict) -> dict:
+    """Run the follow-up job by invoking its Lambda; returns the summary it produced (errors are caught inside)."""
+    resp = boto3.client("lambda", region_name=REGION, config=Config(read_timeout=330, retries={"max_attempts": 1})).invoke(
+        FunctionName=function_name, Payload=json.dumps({"workflow": "sweep", **payload}).encode())
+    body = json.loads(resp["Payload"].read())
+    assert not resp.get("FunctionError"), body   # an unhandled crash would be a real failure
+    return body

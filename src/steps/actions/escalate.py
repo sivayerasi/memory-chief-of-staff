@@ -6,7 +6,8 @@ from tools.tasks import block_task
 def run(state: dict, deps) -> dict:
     metrics.emit("Escalation")
     turns = int(state.get("turns", 0))
-    reason = f"assistant stopped after {turns} planning steps"
+    reason = ("assistant ran out of time" if state.get("out_of_time")
+              else f"assistant stopped after {turns} planning steps")
     blocked = []
     for task_id in dict.fromkeys(state.get("task_ids") or []):
         try:
@@ -21,10 +22,9 @@ def run(state: dict, deps) -> dict:
     blocked_note = ""
     if blocked:
         blocked_note = " I marked 1 task as blocked." if len(blocked) == 1 else f" I marked {len(blocked)} tasks as blocked."
-    state["answer"] = (
-        f"I'm stuck after {steps} and stopped to avoid guessing.{note}{blocked_note} "
-        "What would you like me to do next?"
-    )
+    lead = (f"I ran out of time after {steps} and stopped to avoid guessing." if state.get("out_of_time")
+            else f"I'm stuck after {steps} and stopped to avoid guessing.")
+    state["answer"] = f"{lead}{note}{blocked_note} What would you like me to do next?"
     state["escalated"] = True
     state["blocked_tasks"] = blocked
     state["done"] = True

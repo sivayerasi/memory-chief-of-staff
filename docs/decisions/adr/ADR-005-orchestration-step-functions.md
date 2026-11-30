@@ -1,7 +1,7 @@
 # ADR-005: Step Functions orchestration for chat and follow-up sweep
 
 **Date**: 2026-11-29
-**Status**: Accepted
+**Status**: Superseded by ADR-018 (Step Functions was removed on 2026-11-30; this record is kept for history)
 **Deciders**: Siva Yerasi
 **Category**: Compute / Integration
 **Reversibility**: 🚪 One-way-ish (shapes code structure; mitigated by plain-function steps)

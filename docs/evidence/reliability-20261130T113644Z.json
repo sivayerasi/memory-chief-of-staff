@@ -1,0 +1,288 @@
+{
+  "url": "https://d19wm7q8w59khh.cloudfront.net",
+  "records": [
+    {
+      "scenario": "1. Multi-day task resumed across sessions",
+      "user_id": "resume-108d34",
+      "turns": [
+        {
+          "user": "I'm planning a Delhi trip for December 10-12. Please track three tasks for me: book the flight, book a hotel near Connaught Place, and confirm the meeting with Ravi.",
+          "reply": "All set! Here's a summary of what's been tracked:\n\n**Delhi Trip \u2014 Dec 10\u201312, 2026**\n\n1. \u2708\ufe0f **Book flight** \u2014 due Dec 10 *(task ID: 8e31016eb8)*\n2. \ud83c\udfe8 **Book hotel near Connaught Place** \u2014 due Dec 10 *(task ID: fd5949e936)*\n3. \ud83e\udd1d **Confirm meeting with Ravi** \u2014 due Dec 12 *(task ID: f5717c150f)*\n\nA few suggested next steps to get moving:\n- For the **flight**, check availability soon \u2014 Dec 10 is 10 days out and seats may fill up.\n- For the **hotel**, shortlist options near Connaught Place and check Dec 10\u201312 availability.\n- For **Ravi**, reach out to confirm the meeting date, time, and location.\n\nLet me know when any of these are done or if you need help with the next step on any of them!",
+          "memory_used": [
+            "long_term",
+            "tasks"
+          ],
+          "memory_status": {
+            "long_term": "miss",
+            "tasks": "miss"
+          },
+          "tools_called": [
+            "save_fact",
+            "create_task",
+            "create_task",
+            "create_task"
+          ],
+          "turns": 2,
+          "seconds": 8.1
+        },
+        {
+          "user": "I booked the flight on IndiGo, it went smoothly. Please mark that done.",
+          "reply": "Done \u2014 flight booking marked complete and logged. Two tasks still open for the Delhi trip:\n\n1. **Book hotel near Connaught Place** (due Dec 10)\n2. **Confirm meeting with Ravi** (due Dec 12)\n\nWant to tackle the hotel next?",
+          "memory_used": [
+            "tasks",
+            "episodic"
+          ],
+          "memory_status": {
+            "tasks": "hit",
+            "episodic": "miss"
+          },
+          "tools_called": [
+            "complete_task",
+            "store_episode"
+          ],
+          "turns": 2,
+          "seconds": 4.8
+        },
+        {
+          "user": "What's still pending for my Delhi trip?",
+          "reply": "Here's what's still open for your Delhi trip (Dec 10\u201312):\n\n1. **Book hotel near Connaught Place** \u2014 due by Dec 10. Next step: shortlist hotels near Connaught Place and confirm a booking.\n\n2. **Confirm meeting with Ravi** \u2014 due by Dec 12. Next step: reach out to Ravi to lock in the time and location for your meeting.\n\nYour flight on IndiGo is already booked and went smoothly, so that's taken care of. Want me to help you move forward on either of the two pending items?",
+          "memory_used": [
+            "tasks",
+            "long_term",
+            "episodic"
+          ],
+          "memory_status": {
+            "tasks": "hit",
+            "long_term": "hit",
+            "episodic": "hit"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 4.5
+        },
+        {
+          "user": "Let's continue the Delhi plan. What should I do next?",
+          "reply": "Based on your open tasks, here's where things stand for your Delhi trip (Dec 10\u201312):\n\n**Flight** \u2705 Booked on IndiGo \u2014 done.\n\n**Two things still open:**\n\n1. **Book hotel near Connaught Place** (due Dec 10) \u2014 this is the most time-sensitive. I'd suggest shortlisting a couple of hotels near Connaught Place, checking availability for Dec 10\u201312, and confirming a booking. The trip is 10 days away, so sooner is better.\n\n2. **Confirm meeting with Ravi** (due Dec 12) \u2014 once your hotel is locked in, reach out to Ravi to nail down the date, time, and location for your meeting.\n\n**Recommended next step:** tackle the hotel booking today. Want me to mark it done once you've confirmed, or do you need help thinking through what to look for?",
+          "memory_used": [
+            "tasks",
+            "episodic",
+            "long_term"
+          ],
+          "memory_status": {
+            "tasks": "hit",
+            "episodic": "hit",
+            "long_term": "hit"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 5.4
+        }
+      ],
+      "checks": {
+        "three_tasks_created": true,
+        "flight_closed": true,
+        "pending_used_tasks_memory": true,
+        "pending_lists_hotel_and_ravi": true,
+        "resume_suggests_next_step": true,
+        "audit_logged_every_message": true,
+        "audit_has_memory_types": true
+      },
+      "audit": [
+        {
+          "message": "I'm planning a Delhi trip for December 10-12. Please track three tasks for me: book the flight, book a hotel near Connaught Place, and confirm the meeting with Ravi.",
+          "memory_types": [
+            "long_term",
+            "tasks"
+          ],
+          "memory_status": {
+            "long_term": "miss",
+            "tasks": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "long_term",
+              "ok": true,
+              "tool": "save_fact"
+            },
+            {
+              "memory": "tasks",
+              "ok": true,
+              "tool": "create_task"
+            },
+            {
+              "memory": "tasks",
+              "ok": true,
+              "tool": "create_task"
+            },
+            {
+              "memory": "tasks",
+              "ok": true,
+              "tool": "create_task"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "I booked the flight on IndiGo, it went smoothly. Please mark that done.",
+          "memory_types": [
+            "tasks",
+            "episodic"
+          ],
+          "memory_status": {
+            "episodic": "miss",
+            "tasks": "hit"
+          },
+          "tools_called": [
+            {
+              "memory": "tasks",
+              "ok": true,
+              "tool": "complete_task"
+            },
+            {
+              "memory": "episodic",
+              "ok": true,
+              "tool": "store_episode"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "What's still pending for my Delhi trip?",
+          "memory_types": [
+            "tasks",
+            "long_term",
+            "episodic"
+          ],
+          "memory_status": {
+            "episodic": "hit",
+            "long_term": "hit",
+            "tasks": "hit"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        },
+        {
+          "message": "Let's continue the Delhi plan. What should I do next?",
+          "memory_types": [
+            "tasks",
+            "episodic",
+            "long_term"
+          ],
+          "memory_status": {
+            "episodic": "hit",
+            "long_term": "hit",
+            "tasks": "hit"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "2. Memory miss degrades gracefully",
+      "user_id": "miss-be9f02",
+      "turns": [
+        {
+          "user": "What's my manager's name?",
+          "reply": "I have no record yet of your manager's name. Could you share it? I'll save it so I can reference it going forward.",
+          "memory_used": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [],
+          "turns": 1,
+          "seconds": 3.9
+        }
+      ],
+      "checks": {
+        "consulted_long_term": true,
+        "logged_as_miss": true,
+        "says_no_record_yet": true,
+        "audit_logged_every_message": true,
+        "audit_has_memory_types": true
+      },
+      "audit": [
+        {
+          "message": "What's my manager's name?",
+          "memory_types": [
+            "long_term"
+          ],
+          "memory_status": {
+            "long_term": "miss"
+          },
+          "tools_called": [],
+          "guard": {
+            "checked": true,
+            "replaced": false,
+            "unsupported": []
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "3. Planning-turn cap escalates (cap lowered to 1 for this request)",
+      "user_id": "cap-7ea1f9",
+      "turns": [
+        {
+          "user": "Track a task for me: renew my passport by December 20.",
+          "reply": "I'm stuck after 1 planning step and stopped to avoid guessing. I marked 1 task as blocked. What would you like me to do next?",
+          "memory_used": [
+            "tasks"
+          ],
+          "memory_status": {
+            "tasks": "miss"
+          },
+          "tools_called": [
+            "create_task"
+          ],
+          "turns": 1,
+          "seconds": 2.6
+        }
+      ],
+      "checks": {
+        "stopped_at_cap": true,
+        "escalated": true,
+        "asks_user_what_next": true,
+        "task_marked_blocked": true,
+        "audit_logged_every_message": true,
+        "audit_has_memory_types": true
+      },
+      "audit": [
+        {
+          "message": "Track a task for me: renew my passport by December 20.",
+          "memory_types": [
+            "tasks"
+          ],
+          "memory_status": {
+            "tasks": "miss"
+          },
+          "tools_called": [
+            {
+              "memory": "tasks",
+              "ok": true,
+              "tool": "create_task"
+            }
+          ],
+          "guard": {
+            "checked": false,
+            "replaced": false
+          }
+        }
+      ]
+    }
+  ]
+}

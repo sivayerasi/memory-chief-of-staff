@@ -6,11 +6,11 @@ class InvalidInput(Exception):
 
 
 class BedrockThrottled(Exception):
-    """Bedrock is busy. Retried by the state machine."""
+    """Bedrock is busy, even after retrying until the request deadline."""
 
 
 class MemoryBusy(Exception):
-    """Memory Lambda still throttled after client-side retries. Retried by the state machine."""
+    """Memory Lambda still throttled after client-side retries. The workflow retries the step once."""
 
 
 class MemoryFailed(Exception):

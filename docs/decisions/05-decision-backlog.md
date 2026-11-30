@@ -2,7 +2,7 @@
 
 **Date**: 2026-11-29 | **Author**: Siva Yerasi | **Status**: Resolved. All 16 decisions were made in the Decide phase (see `adr/`).
 
-Outcome: D1 → ADR-001, D2 → 002, D3 → 003, D4 → 004, D5 → 005, D6–D10 and D12–D16 → 006–016, D11 → ADR-011, plus ADR-017 (extra task tools). Original backlog below.
+Outcome: D1 → ADR-001, D2 → 002, D3 → 003, D4 → 004, D5 → 005 (superseded by ADR-018: Step Functions removed), D6–D10 and D12–D16 → 006–016, D11 → ADR-011, plus ADR-017 (extra task tools). Original backlog below.
 
 Each item became an ADR (short decision record) in the Decide phase. "Led by" is always Siva (solo).
 

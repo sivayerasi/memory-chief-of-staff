@@ -1,4 +1,5 @@
 import re
+import time
 from datetime import UTC, datetime
 from decimal import Decimal
 from functools import cache
@@ -33,3 +34,9 @@ def plain(value):
 
 def slug(value: str, limit: int = 40) -> str:
     return re.sub(r"[^a-z0-9]+", "_", str(value or "").lower()).strip("_")[:limit]
+
+
+def seconds_left(state: dict) -> float | None:
+    """Seconds left in this request's time budget (None if the state has no deadline yet)."""
+    deadline = state.get("deadline_ms")
+    return None if not deadline else deadline / 1000 - time.time()

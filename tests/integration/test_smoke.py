@@ -26,10 +26,8 @@ def _post(path, body):
 
 def test_chat_round_trip():
     data = _post("/api/chat", {"user_id": "smoke-test", "message": "Hello, what can you help me with?"})
-    assert data["status"] == "SUCCEEDED"
-    out = json.loads(data["output"])
-    assert out["reply"]
-    assert out["memory_used"]
+    assert data["reply"]
+    assert data["memory_used"]
 
 
 def test_tasks_endpoint():

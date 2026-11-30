@@ -1,6 +1,11 @@
-"""GET /api/tasks?user_id=... for the open-tasks panel."""
+"""HTTP routes (API Gateway HTTP API, payload v2):
+POST /api/chat   {user_id, message, ...}  -> runs the chat workflow, returns the reply JSON
+GET  /api/tasks?user_id=...               -> the open-tasks panel
+"""
+import base64
 import json
 
+import workflow
 from actions.validate import validate_user_id
 from errors import InvalidInput
 from tools import list_open_tasks
@@ -10,13 +15,38 @@ def _response(status: int, body: dict) -> dict:
     return {
         "statusCode": status,
         "headers": {"content-type": "application/json", "cache-control": "no-store"},
-        "body": json.dumps(body),
+        "body": json.dumps(body, default=str),
     }
+
+
+def _json_body(event: dict) -> dict:
+    raw = event.get("body") or ""
+    if event.get("isBase64Encoded"):
+        raw = base64.b64decode(raw).decode("utf-8", "replace")
+    try:
+        body = json.loads(raw)
+    except ValueError as exc:
+        raise InvalidInput("body must be JSON") from exc
+    if not isinstance(body, dict):
+        raise InvalidInput("body must be a JSON object")
+    return body
+
+
+def _chat(event: dict, deps) -> dict:
+    try:
+        payload = _json_body(event)
+    except InvalidInput as exc:
+        return _response(400, {"reply": workflow.INVALID_REPLY, "invalid": True, "detail": str(exc)})
+    out = workflow.run_chat(payload, deps)
+    return _response(400 if out.get("invalid") else 200, out)
 
 
 def handle(event: dict, deps) -> dict:
     http = event.get("requestContext", {}).get("http", {})
-    if http.get("method") == "GET" and event.get("rawPath") == "/api/tasks":
+    method, path = http.get("method"), event.get("rawPath")
+    if method == "POST" and path == "/api/chat":
+        return _chat(event, deps)
+    if method == "GET" and path == "/api/tasks":
         try:
             user_id = validate_user_id((event.get("queryStringParameters") or {}).get("user_id"))
         except InvalidInput as exc:

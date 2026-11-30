@@ -319,10 +319,9 @@
       if (resp.status === 429) throw new Error("Too many requests. Wait a few seconds and try again.");
       let data = null;
       try { data = await resp.json(); } catch (_) { /* not JSON */ }
+      if (resp.status === 400 && data && data.invalid) return data;   // friendly "Invalid input" reply
       if (!resp.ok || !data) throw new Error("The server had a problem (" + resp.status + "). Please try again.");
-      // Step Functions sync execution: {status, output: "<json string>"}
-      if (data.status !== "SUCCEEDED") throw new Error("The assistant couldn't finish this request. Please try again.");
-      return JSON.parse(data.output);
+      return data;
     }
 
     function tagsFor(out) {

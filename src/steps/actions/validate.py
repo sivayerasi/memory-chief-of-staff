@@ -7,7 +7,7 @@ from errors import InvalidInput
 from faults import CHAT_FAULTS, TOOL_FAULTS, accept_faults
 from util import now_iso
 
-REQUEST_BUDGET_MS = 25_000
+REQUEST_BUDGET_MS = 22_000
 USER_ID_RE = re.compile(r"^[A-Za-z0-9_.@-]{1,64}$")
 
 
@@ -39,7 +39,7 @@ def run(state: dict, deps) -> dict:
         "user_id": user_id,
         "message": message,
         "received_at": now_iso(),
-        # The API waits 30 s; stop starting Claude retries after ~25 s so we can still reply.
+        # The API waits 30 s and the Lambda stops at 29 s; the work budget is 22 s so a reply always fits.
         "deadline_ms": int(time.time() * 1000) + REQUEST_BUDGET_MS,
         "turns": 0,
         "max_turns": max_turns,

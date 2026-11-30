@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from actions import sweep
-from runner import run_sweep
+from workflow import run_sweep
 
 
 class FakeSes:

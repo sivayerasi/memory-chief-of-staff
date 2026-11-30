@@ -18,9 +18,9 @@ fi
 
 CHIEF_URL="$(aws cloudformation describe-stacks --stack-name SivaCosChiefOfStaff \
   --query "Stacks[0].Outputs[?OutputKey=='AppUrl'].OutputValue" --output text)"
-SWEEP_ARN="$(aws cloudformation describe-stacks --stack-name SivaCosChiefOfStaff \
-  --query "Stacks[0].Outputs[?OutputKey=='SweepStateMachineArn'].OutputValue" --output text)"
-export CHIEF_URL SWEEP_ARN
+SWEEP_FUNCTION="$(aws cloudformation describe-stacks --stack-name SivaCosChiefOfStaff \
+  --query "Stacks[0].Outputs[?OutputKey=='SweepFunctionName'].OutputValue" --output text)"
+export CHIEF_URL SWEEP_FUNCTION
 echo "Testing $CHIEF_URL (account $account)"
 
 # shellcheck disable=SC2086 # word-splitting of the test list is intended

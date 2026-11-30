@@ -1,5 +1,7 @@
 # Build Readiness: Memory-Backed Personal Chief of Staff (ADV08)
 
+> **Update 2026-11-30:** Step Functions was removed (ADR-018). The chat flow and the hourly follow-up job now run as plain steps inside two Lambdas (`siva-cos-steps` for chat, `siva-cos-followups` for the sweep). Everything else below is unchanged. See `README.md` and `docs/workflow.md` for the current diagram.
+
 **Date**: 2026-11-29 | **Owner**: Siva Yerasi
 **Decisions completed**: 16 (ADR-001 … ADR-016)
 **Decisions deferred**: none

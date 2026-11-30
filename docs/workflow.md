@@ -1,11 +1,11 @@
 # Workflow: how a request and a follow-up run, step by step
 
-Two workflows run in AWS Step Functions (see `docs/evidence/step-functions.md` for the exact deployed definitions). Each step is one small function in `src/steps/actions/`. Every step receives one shared bundle of data (the **state**), adds to it, and passes it on.
+Two workflows run **inside the Lambdas**, in plain code (`src/steps/workflow.py`, ADR-018; they used to run in AWS Step Functions). Each step is one small function in `src/steps/actions/`. Every step receives one shared bundle of data (the **state**), adds to it, and passes it on.
 
-| Workflow | Starts when | Type | Time limit |
+| Workflow | Starts when | Runs in | Time limit |
 |---|---|---|---|
-| **Chat** (`siva-cos-chat`) | The browser sends `POST /api/chat` | Express, synchronous (the page waits for the reply) | 29 s (API Gateway allows 30 s) |
-| **Follow-up sweep** (`siva-cos-sweep`) | EventBridge timer, every hour (at :33) | Standard | 5 min |
+| **Chat** | The browser sends `POST /api/chat` | Chat Lambda `siva-cos-steps` (the page waits for the reply) | 29 s (API Gateway allows 30 s). Work budget 22 s. |
+| **Follow-up sweep** | EventBridge timer, every hour (at :33) | Follow-up Lambda `siva-cos-followups` | 5 min |
 
 ---
 
@@ -18,19 +18,19 @@ flowchart TD
     V -->|InvalidInput| X1[/Friendly error reply/]
     R --> F[3 FetchMemory]
     F --> T[4 AgentTurn]
-    T --> C{5 Done, or turn cap?}
+    T --> C{5 Done, cap or time?}
     C -->|Claude has finished| G[7 Guard]
-    C -->|turns reached the cap| E[6 Escalate]
+    C -->|cap reached, or under 8 s left| E[6 Escalate]
     C -->|Claude asked for tools, under the cap| T
     E --> G
     G --> AU[8 Audit]
     AU --> RE[9 Reply]
     RE --> Z([Browser shows the reply])
-    R & F & T & E & G & AU & RE -.->|any other error| AF[Failure path: AuditFailure]
+    R & F & T & E & G & AU & RE -.->|any other error| AF[Failure path: audit_failure]
     AF --> DR[/Honest degraded reply/]
 ```
 
-**Per-step limits:** Validate, Escalate, Guard, Audit, Reply each have 5 s; Route, FetchMemory, AgentTurn each have 20 s. Claude retries are cut off at 25 s so a reply can still be sent inside the 29 s limit.
+**Time budget:** each request has 22 s of work inside the 29 s Lambda limit. A Claude call is capped at 12 s and Claude retries stop at the deadline. The loop never starts a new agent turn with under 8 s left, and the guard skips its Claude check with under 6 s left. Memory: one retry (after 1 s) if the memory Lambda is busy, on every step.
 
 ### Step 1: Validate (`actions/validate.py`)
 | | |
@@ -68,20 +68,20 @@ flowchart TD
 | **Decisions** | Claude finishes (`done=true`) or asks for tools (`done=false`, so the loop continues). A lookup outside the route is **blocked**: it returns "not consulted for this question" and is logged. |
 | **Errors** | Claude busy: retried with waits until the 25 s deadline, then the failure path. A tool fails: Claude gets "unavailable, do not guess" and carries on. A save fails: the answer says it couldn't save. |
 
-### Step 5: DoneOrTurnCap (a decision, no code)
+### Step 5: Done, turn cap, or time (a decision in the loop, `workflow.py`)
 | | |
 |---|---|
 | **Inputs** | `done`, `turns`, `max_turns`. |
-| **Process** | Checks `done` first, then `turns >= max_turns`. |
+| **Process** | Before each agent turn: is less than 8 s of the budget left? After it: is `done` set, or has `turns` reached `max_turns`? |
 | **Outputs** | The next step. |
-| **Decisions** | `done` → Guard. Cap reached → Escalate. Otherwise → AgentTurn again. The default cap is **5**. |
+| **Decisions** | `done` → Guard. Cap reached, or under 8 s left → Escalate ("I'm stuck…" or "I ran out of time…"). Otherwise → AgentTurn again. The default cap is **5**. |
 | **Errors** | None. |
 
 ### Step 6: Escalate (`actions/escalate.py`)
 | | |
 |---|---|
 | **Inputs** | `turns`, the partial `answer`, `task_ids` touched in this request. |
-| **Process** | Marks the touched tasks **blocked** with a reason. Builds "I'm stuck after N planning step(s) and stopped to avoid guessing… What would you like me to do next?". No email is sent. |
+| **Process** | Marks the touched tasks **blocked** with a reason. Builds "I'm stuck after N planning step(s)…" (or "I ran out of time after N planning step(s)…") "…and stopped to avoid guessing. What would you like me to do next?". No email is sent. |
 | **Outputs** | New `answer`, `escalated=true`, `blocked_tasks`, `done=true`. Emits the `Escalation` metric. |
 | **Decisions** | None. It always ends the loop. |
 | **Errors** | If blocking a task fails, it carries on, because the user must still get a reply. |
@@ -116,7 +116,7 @@ flowchart TD
 ### Failure path: AuditFailure (`actions/audit_failure.py`)
 | | |
 |---|---|
-| **Inputs** | The state so far, plus the error name and cause. |
+| **Inputs** | The state so far, plus the error name and cause (built by `workflow.py` when a step raises). |
 | **Process** | Writes an audit record (`kind=chat_failed`) with the error, the faults, and whatever memory and tool information exists. Emits `ChatDegraded`. |
 | **Outputs** | "Sorry, I couldn't complete that right now. I haven't guessed anything. Please try again." with `degraded=true`. |
 | **Decisions** | None. |
@@ -146,7 +146,7 @@ flowchart TD
 | **Decisions** | No due tasks → an empty list, and the run finishes with nothing sent. |
 | **Errors** | A database error goes to the failure path. |
 
-### Step 2: ClaimTask (runs per task, 5 at a time)
+### Step 2: ClaimTask (runs once per task, one after another)
 | | |
 |---|---|
 | **Inputs** | One task. |
@@ -199,7 +199,7 @@ flowchart TD
 | The newer fact wins, with a "changed from" note | `reconcile.py` (code picks the winner by `saved_at`) |
 | No invented facts | The prompt, plus the Guard step |
 | Lookups only in the routed memory | `agent_turn.py` |
-| At most 5 planning turns | The `DoneOrTurnCap` decision |
+| At most 5 planning turns, and no new turn when time is short | The loop in `workflow.py` |
 | At most 1 follow-up per task per day, and 3 in total | The conditional update in ClaimTask |
 | No request ends without an answer or a log | The failure paths |
 | `user_id` comes from the request, never from Claude | `agent_turn.py` / `tools/__init__.py` |

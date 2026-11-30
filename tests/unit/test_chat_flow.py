@@ -1,9 +1,9 @@
-"""Full chat flow through the local runner (same order and loop rules as the state machine)."""
+"""Full chat flow through the workflow (workflow.py)."""
 import dataclasses
 
 from boto3.dynamodb.conditions import Key
 from conftest import end_turn, tool_use
-from runner import run_chat
+from workflow import run_chat
 
 
 def audit_items(deps, user_id="siva"):

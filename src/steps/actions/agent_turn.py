@@ -1,4 +1,4 @@
-"""One agent turn = one Claude call with tools. The state machine loops until done or MAX_TURNS.
+"""One agent turn = one Claude call with tools. The workflow (workflow.py) repeats it until done or the turn cap.
 
 If Claude asks for tools, they run here and their results are added to the conversation,
 so the next turn can use them. Every tool call is recorded with its memory type (audit).

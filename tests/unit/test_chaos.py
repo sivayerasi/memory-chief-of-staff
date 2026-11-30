@@ -4,11 +4,11 @@ import json
 
 import faults
 import pytest
+import workflow
 from actions import audit_failure, sweep, validate
 from conftest import end_turn
-from errors import InjectedFault
-from runner import run_chat, run_sweep
 from test_sweep import FakeSes, get_task, put_task
+from workflow import run_chat, run_sweep
 
 TOKEN = "s3cret-chaos-token"
 
@@ -85,11 +85,23 @@ def test_audit_failure_logs_and_replies_honestly(deps):
 
 
 @pytest.mark.parametrize("step", ["fetch_memory", "agent_turn", "guard", "audit"])
-def test_chat_step_faults_raise_for_the_state_machine_catch(deps, step):
+def test_chat_step_faults_become_logged_honest_replies(deps, step):
     deps.settings = dataclasses.replace(deps.settings, test_mode=True)
     deps.bedrock.turns = [end_turn("Mumbai")]
-    with pytest.raises(InjectedFault):
-        run_chat({"user_id": "siva", "message": "Where is Ravi?", "faults": [step]}, deps)
+
+    out = run_chat({"user_id": "siva", "message": "Where is Ravi?", "faults": [step]}, deps)
+
+    assert out["degraded"] is True and "haven't guessed" in out["reply"]
+    items = deps.ddb.Table(deps.settings.audit_table).scan()["Items"]
+    failed = [i for i in items if i["kind"] == "chat_failed"]
+    assert len(failed) == 1 and failed[0]["error"] == "InjectedFault" and failed[0]["faults"] == [step]
+
+
+def test_failure_path_reply_even_if_logging_also_fails(deps, monkeypatch):
+    deps.settings = dataclasses.replace(deps.settings, test_mode=True)
+    monkeypatch.setitem(workflow.ACTIONS, "audit_failure", lambda state, d: (_ for _ in ()).throw(RuntimeError("db down")))
+    out = run_chat({"user_id": "siva", "message": "hi", "faults": ["agent_turn"]}, deps)
+    assert out["degraded"] is True and out["reply"] == workflow.DEGRADED_REPLY
 
 
 # ---------- sweep invariants under faults ----------
@@ -105,8 +117,8 @@ def _run(deps, fault):
 
 
 def test_claim_fault_sends_nothing(sweep_chaos):
-    with pytest.raises(InjectedFault):
-        _run(sweep_chaos, "claim_task")
+    out = _run(sweep_chaos, "claim_task")
+    assert out["failed"] is True and out["logged"] is True
     assert sweep_chaos.ses.sent == [] and get_task(sweep_chaos)["followup_count"] == 0
 
 
@@ -118,8 +130,8 @@ def test_send_fault_after_claim_never_double_sends(sweep_chaos):
 
 
 def test_list_fault_sends_nothing(sweep_chaos):
-    with pytest.raises(InjectedFault):
-        _run(sweep_chaos, "list_due_tasks")
+    out = _run(sweep_chaos, "list_due_tasks")
+    assert out["failed"] is True and out["logged"] is True
     assert sweep_chaos.ses.sent == []
 
 
