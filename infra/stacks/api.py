@@ -40,11 +40,6 @@ class Api(Construct):
             methods=[apigw.HttpMethod.GET],
             integration=integrations.HttpLambdaIntegration("TasksIntegration", steps_function),
         )
-        self.http_api.add_routes(
-            path="/api/session/reset",
-            methods=[apigw.HttpMethod.POST],
-            integration=integrations.HttpLambdaIntegration("ResetIntegration", steps_function),
-        )
 
         # Cost guard (R7): throttle the unauthenticated API.
         stage = self.http_api.default_stage.node.default_child

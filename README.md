@@ -89,8 +89,6 @@ EventBridge (hourly) ─► Step Functions Standard (sweep)                     
 
 **How plans span sessions:** tasks live in DynamoDB, outcomes in episodes, facts in ChromaDB, and recent conversation in `sessions`. A new request on another day starts with no in-process state, re-fetches what it needs, and continues (see the cross-session transcript in `docs/evidence/`).
 
-**Short-term memory survives a page refresh** (last 10 messages per user id, 7-day TTL), because resuming across sessions is a requirement. The **New conversation** button (`POST /api/session/reset`) deletes only that user's saved messages. Facts, tasks and episodes are kept. Use a new user id for a completely clean start.
-
 ---
 
 ## 3. Fresher fact wins (reconciliation)

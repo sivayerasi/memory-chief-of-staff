@@ -32,19 +32,3 @@ def append(user_id: str, role: str, text: str, deps) -> None:
 
 def format_history(items: list[dict]) -> str:
     return "\n".join(f"- [{i['at']}] {i['role']}: {i['text']}" for i in items)
-
-
-def clear(user_id: str, deps) -> int:
-    """Delete this user's saved short-term messages only. Facts, tasks and episodes are untouched."""
-    table = _table(deps)
-    deleted = 0
-    kwargs = {"KeyConditionExpression": Key("user_id").eq(user_id), "ProjectionExpression": "user_id, sk"}
-    while True:
-        resp = table.query(**kwargs)
-        with table.batch_writer() as batch:
-            for item in resp.get("Items", []):
-                batch.delete_item(Key={"user_id": item["user_id"], "sk": item["sk"]})
-                deleted += 1
-        if "LastEvaluatedKey" not in resp:
-            return deleted
-        kwargs["ExclusiveStartKey"] = resp["LastEvaluatedKey"]
