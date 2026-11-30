@@ -31,6 +31,7 @@
         <label for="msg">Message or task</label>
         <textarea id="msg" required maxlength="2000" placeholder="Plan my Delhi trip and remind me to book the hotel"></textarea>
         <button type="submit" id="send">Send</button>
+        <button type="button" id="reset" title="Forget the recent conversation for this user id. Facts, tasks and past outcomes are kept.">New conversation</button>
       </form>
       <div id="log"></div>
     </main>
@@ -118,6 +119,29 @@
     });
 
     $("user").addEventListener("change", loadTasks);
+
+    $("reset").addEventListener("click", async () => {
+      const user = $("user").value.trim();
+      if (!user) { addTurn("Error", "Enter a user id first.", "", true); return; }
+      if (!confirm("Start a new conversation for '" + user + "'?\n\nThe recent chat is forgotten. Facts, tasks and past outcomes are kept.")) return;
+      $("reset").disabled = true;
+      try {
+        const resp = await fetch("/api/session/reset", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ user_id: user }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || resp.statusText);
+        $("log").replaceChildren();
+        addTurn("System", "New conversation started for " + user + ". " + data.messages_deleted
+          + " saved message(s) cleared; facts, tasks and past outcomes are kept.");
+      } catch (err) {
+        addTurn("Error", "Couldn't reset: " + err.message, "", true);
+      } finally {
+        $("reset").disabled = false;
+      }
+    });
   </script>
 </body>
 </html>
